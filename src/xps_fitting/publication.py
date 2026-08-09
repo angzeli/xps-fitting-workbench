@@ -12,6 +12,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from ._version import __version__
+from .artifact_lifecycle.provenance import discover_project_root, resolve_recorded_path
 from .artifacts import canonical_region, load_publication_bundle, utc_now
 from .diagnostics import build_diagnostic_report, save_diagnostic_report
 from .naming import resolve_sample_output_stem
@@ -27,25 +28,16 @@ from .spectrum_artifacts import _canonical_region_name, load_spectrum_bundle, va
 
 def _repository_root(anchor: Path, explicit: str | Path | None) -> Path | None:
     """Prefer an explicit root, then discover the nearest project ancestor."""
-    if explicit is not None:
-        return Path(explicit).resolve()
-    for parent in (anchor.resolve(), *anchor.resolve().parents):
-        if (parent / "project.yaml").is_file():
-            return parent
-    return None
+    return discover_project_root(anchor, explicit)
 
 
 def _resolve_link(value: str, anchor: Path, repository_root: Path | None) -> Path:
     """Resolve recorded lineage by absolute, repository, then manifest location."""
-    recorded = Path(value)
-    candidates = [recorded] if recorded.is_absolute() else []
-    if repository_root is not None and not recorded.is_absolute():
-        candidates.append(repository_root / recorded)
-    if not recorded.is_absolute():
-        candidates.append(anchor / recorded)
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate.resolve()
+    roots = [repository_root] if repository_root is not None else []
+    roots.append(anchor)
+    resolved = resolve_recorded_path(value, relative_roots=roots)
+    if resolved is not None:
+        return resolved
     raise FileNotFoundError(f"sample-manifest link does not resolve: {value}")
 
 
