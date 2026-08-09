@@ -11,6 +11,7 @@ from .calibration_workflow import (
 )
 from .diagnostics import DiagnosticReport, build_diagnostic_report, load_diagnostic_report, save_diagnostic_report
 from .export import load_fit_bundle, save_fit_bundle
+from .global_result import GlobalFitResult, load_global_fit_result, save_global_fit_result
 from .publication import load_publication_region, plot_publication_region
 from .result import FitResult
 from .sample_manifest import SampleManifest, create_sample_manifest, load_sample_manifest
@@ -24,6 +25,7 @@ __all__ = [
     "CalibrationRecord",
     "DiagnosticReport",
     "FitResult",
+    "GlobalFitResult",
     "SampleManifest",
     "Spectrum",
     "__version__",
@@ -32,6 +34,7 @@ __all__ = [
     "build_diagnostic_report",
     "create_sample_manifest",
     "load_fit_bundle",
+    "load_global_fit_result",
     "load_diagnostic_report",
     "load_publication_region",
     "load_sample_manifest",
@@ -40,6 +43,7 @@ __all__ = [
     "plot_publication_region",
     "review_spectrum",
     "save_fit_bundle",
+    "save_global_fit_result",
     "save_diagnostic_report",
     "save_spectrum_bundle",
 ]
