@@ -143,6 +143,45 @@ def shirley(intensity: np.ndarray, *, max_iter: int = 200, tolerance: float = 1e
     return background
 
 
+def tougaard(
+    energy: np.ndarray,
+    intensity: np.ndarray,
+    *,
+    b: float = 2866.0,
+    c: float = 1643.0,
+    offset: float | None = None,
+) -> np.ndarray:
+    """Evaluate the two-parameter universal Tougaard loss background.
+
+    The package stores binding energy in ascending order, so losses accumulate
+    from lower toward higher binding energy. ``b`` and ``c`` are in eV squared;
+    ``offset`` is an intensity baseline and defaults to the first data point.
+    The discrete integral supports non-uniform energy spacing.
+    """
+    x = np.asarray(energy, dtype=float)
+    y = np.asarray(intensity, dtype=float)
+    if x.ndim != 1 or y.ndim != 1 or x.shape != y.shape or x.size < 2:
+        raise ValueError("energy and intensity must be aligned 1D arrays")
+    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)) or np.any(np.diff(x) <= 0):
+        raise ValueError("Tougaard inputs must be finite with strictly ascending energy")
+    if not np.isfinite(b) or b < 0 or not np.isfinite(c) or c <= 0:
+        raise ValueError("Tougaard b must be non-negative and c must be positive")
+    if b > 2 * c:
+        raise ValueError("Tougaard b must not exceed 2*c for the universal loss kernel")
+    baseline = float(y[0]) if offset is None else float(offset)
+    if not np.isfinite(baseline):
+        raise ValueError("Tougaard offset must be finite")
+
+    background = np.full_like(y, baseline)
+    for index in range(1, x.size):
+        loss = x[index] - x[: index + 1]
+        kernel = b * loss / np.square(c + np.square(loss))
+        integrand = kernel * y[: index + 1]
+        steps = np.diff(x[: index + 1])
+        background[index] += float(np.sum(0.5 * (integrand[:-1] + integrand[1:]) * steps))
+    return background
+
+
 def _validate_linear(parameters: Mapping[str, float]) -> None:
     if parameters:
         raise ValueError("linear background does not accept parameters")
@@ -158,6 +197,23 @@ def _validate_shirley(parameters: Mapping[str, float]) -> None:
         raise ValueError("Shirley max_iter must be a positive integer")
     if not np.isfinite(tolerance) or tolerance <= 0:
         raise ValueError("Shirley tolerance must be finite and positive")
+
+
+def _validate_tougaard(parameters: Mapping[str, float]) -> None:
+    unknown = set(parameters) - {"b", "c", "offset"}
+    if unknown:
+        raise ValueError(f"unknown Tougaard background parameters: {sorted(unknown)}")
+    b = parameters.get("b", 2866.0)
+    c = parameters.get("c", 1643.0)
+    offset = parameters.get("offset")
+    if isinstance(b, bool) or not np.isfinite(b) or b < 0:
+        raise ValueError("Tougaard b must be finite and non-negative")
+    if isinstance(c, bool) or not np.isfinite(c) or c <= 0:
+        raise ValueError("Tougaard c must be finite and positive")
+    if b > 2 * c:
+        raise ValueError("Tougaard b must not exceed 2*c for the universal loss kernel")
+    if offset is not None and (isinstance(offset, bool) or not np.isfinite(offset)):
+        raise ValueError("Tougaard offset must be finite")
 
 
 def _evaluate_linear(
@@ -182,9 +238,26 @@ def _evaluate_shirley(
     )
 
 
+def _evaluate_tougaard(
+    energy: np.ndarray,
+    intensity: np.ndarray,
+    parameters: Mapping[str, float],
+) -> np.ndarray:
+    return tougaard(
+        energy,
+        intensity,
+        b=float(parameters.get("b", 2866.0)),
+        c=float(parameters.get("c", 1643.0)),
+        offset=None if "offset" not in parameters else float(parameters["offset"]),
+    )
+
+
 register_background_model(
     BackgroundModel("linear", "1", _evaluate_linear, _validate_linear)
 )
 register_background_model(
     BackgroundModel("shirley", "1", _evaluate_shirley, _validate_shirley, iterative=True)
+)
+register_background_model(
+    BackgroundModel("tougaard", "1", _evaluate_tougaard, _validate_tougaard)
 )
