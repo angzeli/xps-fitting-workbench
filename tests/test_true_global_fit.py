@@ -12,6 +12,7 @@ import pytest
 from xps_fitting.cli import main
 from xps_fitting.configuration import FitConfig, PeakConfig
 from xps_fitting.constraints import cl2p_doublet
+from xps_fitting.diagnostics import build_diagnostic_report
 from xps_fitting.global_configuration import load_global_config
 from xps_fitting.global_fit import fit_spectra_jointly
 from xps_fitting.global_result import load_global_fit_result, save_global_fit_result
@@ -37,9 +38,7 @@ def _three_spectrum_problem() -> tuple[dict[str, Spectrum], dict[str, FitConfig]
         noise = rng.normal(0.0, noise_scale, energy.size)
         noise[[0, -1]] = 0.0
         intensity = (
-            np.linspace(8.0 + index, 10.0 + index, energy.size)
-            + gaussian(energy, area, true_centre, true_fwhm)
-            + noise
+            np.linspace(8.0 + index, 10.0 + index, energy.size) + gaussian(energy, area, true_centre, true_fwhm) + noise
         )
         spectra[spectrum_id] = Spectrum(energy, intensity, region="C 1s", sample_name=spectrum_id)
         configurations[spectrum_id] = FitConfig(
@@ -82,10 +81,9 @@ def test_joint_fit_improves_shared_parameter_recovery_over_independent_fits() ->
             for result in independent.values()
         ]
     )
-    global_error = (
-        (global_result.shared_parameters["aromatic.centre"] - true_centre) ** 2
-        + (global_result.shared_parameters["aromatic.fwhm"] - true_fwhm) ** 2
-    )
+    global_error = (global_result.shared_parameters["aromatic.centre"] - true_centre) ** 2 + (
+        global_result.shared_parameters["aromatic.fwhm"] - true_fwhm
+    ) ** 2
 
     assert global_error < 0.05 * independent_error
     assert global_result.shared_parameters["aromatic.centre"] == pytest.approx(true_centre, abs=0.002)
@@ -100,7 +98,9 @@ def test_joint_fit_improves_shared_parameter_recovery_over_independent_fits() ->
     assert global_result.covariance.shape == (5, 5)
     np.testing.assert_allclose(global_result.covariance, global_result.covariance.T)
     assert len(global_result.optimisation_history) > global_result.convergence["evaluations"]
-    assert min(item["rss"] for item in global_result.optimisation_history) < global_result.optimisation_history[0]["rss"]
+    assert (
+        min(item["rss"] for item in global_result.optimisation_history) < global_result.optimisation_history[0]["rss"]
+    )
     assert len(set(global_result.spectrum_hashes.values())) == 3
 
 
@@ -148,6 +148,63 @@ def test_global_result_persistence_is_deterministic(tmp_path: Path) -> None:
     assert loaded.to_dict() == result.to_dict()
     with pytest.raises(FileExistsError):
         save_global_fit_result(result, first)
+
+
+def test_joint_fit_is_invariant_to_spectrum_order_with_labelled_covariance() -> None:
+    spectra, configurations, _, _ = _three_spectrum_problem()
+    forward = fit_spectra_jointly(
+        spectra,
+        configurations,
+        shared_parameters=("aromatic.centre", "aromatic.fwhm"),
+    )
+    reversed_ids = tuple(reversed(tuple(spectra)))
+    reverse = fit_spectra_jointly(
+        {spectrum_id: spectra[spectrum_id] for spectrum_id in reversed_ids},
+        {spectrum_id: configurations[spectrum_id] for spectrum_id in reversed_ids},
+        shared_parameters=("aromatic.centre", "aromatic.fwhm"),
+    )
+
+    assert reverse.shared_parameters == pytest.approx(forward.shared_parameters, rel=1e-9, abs=1e-10)
+    for spectrum_id in spectra:
+        assert reverse.local_parameters[spectrum_id] == pytest.approx(
+            forward.local_parameters[spectrum_id], rel=1e-9, abs=1e-10
+        )
+    assert reverse.spectrum_hashes == forward.spectrum_hashes
+    assert forward.covariance is not None and reverse.covariance is not None
+    reverse_indices = [reverse.covariance_parameter_order.index(name) for name in forward.covariance_parameter_order]
+    reordered_reverse = reverse.covariance[np.ix_(reverse_indices, reverse_indices)]
+    np.testing.assert_allclose(reordered_reverse, forward.covariance, rtol=1e-6, atol=1e-10)
+
+
+def test_shared_parameter_tension_remains_visible_in_local_diagnostics() -> None:
+    spectra, configurations, _, _ = _three_spectrum_problem()
+    shifted = spectra["PDI-OMe"]
+    energy = shifted.binding_energy
+    intensity = np.linspace(10.0, 12.0, energy.size) + gaussian(energy, 1100.0, 285.55, 1.25)
+    spectra["PDI-OMe"] = Spectrum(
+        energy,
+        intensity,
+        region="C 1s",
+        sample_name="PDI-OMe",
+    )
+
+    result = fit_spectra_jointly(
+        spectra,
+        configurations,
+        shared_parameters=("aromatic.centre", "aromatic.fwhm"),
+    )
+    reports = {
+        spectrum_id: build_diagnostic_report(
+            fitted,
+            created_at="2026-08-09T00:00:00+00:00",
+        )
+        for spectrum_id, fitted in result.spectrum_results.items()
+    }
+
+    assert result.convergence["success"] is True
+    assert 285.1 < result.shared_parameters["aromatic.centre"] < 285.55
+    assert all(report.metrics["residuals"]["structured_residual_detected"] is True for report in reports.values())
+    assert max(report.metrics["residuals"]["rmse"] for report in reports.values()) > 10.0
 
 
 def _write_cli_inputs(tmp_path: Path) -> Path:
@@ -223,3 +280,24 @@ def test_global_configuration_rejects_incomplete_local_parameter_declarations(tm
     model_path.write_text(json.dumps(data), encoding="utf-8")
 
     assert main(["global-fit", str(model_path), "--dry-run"]) == 2
+
+
+def test_global_configuration_rejects_missing_inputs_and_incompatible_shared_bounds(
+    tmp_path: Path,
+) -> None:
+    model_path = _write_cli_inputs(tmp_path)
+    data = json.loads(model_path.read_text(encoding="utf-8"))
+    data["spectra"][0]["spectrum"] = "missing.csv"
+    model_path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="global spectrum file is missing"):
+        load_global_config(model_path)
+
+    spectra, configurations, _, _ = _three_spectrum_problem()
+    configurations["PDI-Me"].peaks[0].centre_bounds = (284.5, 284.9)
+    configurations["PDI-H"].peaks[0].centre_bounds = (285.2, 285.7)
+    with pytest.raises(ValueError, match="incompatible bounds"):
+        fit_spectra_jointly(
+            spectra,
+            configurations,
+            shared_parameters=("aromatic.centre", "aromatic.fwhm"),
+        )

@@ -11,6 +11,11 @@ import pytest
 from xps_fitting.cli import main
 from xps_fitting.configuration import FitConfig, PeakConfig
 from xps_fitting.diagnostics import build_diagnostic_report, load_diagnostic_report, save_diagnostic_report
+from xps_fitting.diagnostics.residuals import (
+    AUTOCORRELATION_WARNING,
+    DURBIN_WATSON_HIGH,
+    DURBIN_WATSON_LOW,
+)
 from xps_fitting.export import save_fit_bundle
 from xps_fitting.lineshapes import gaussian
 from xps_fitting.optimiser import fit_spectrum
@@ -63,6 +68,9 @@ def test_clean_synthetic_fit_has_small_unstructured_residuals(clean_result) -> N
     assert residuals["rmse"] < 0.08
     assert residuals["mae"] < 0.07
     assert residuals["max_abs_residual"] < 0.2
+    assert abs(residuals["autocorrelation"]["1"]) < AUTOCORRELATION_WARNING
+    assert DURBIN_WATSON_LOW < residuals["durbin_watson"] < DURBIN_WATSON_HIGH
+    assert residuals["normality"]["applicable"] is True
     assert residuals["structured_residual_detected"] is False
     assert report.summary["chemical_correctness_assessed"] is False
     assert "chemical correctness" in report.summary["interpretation"]
@@ -75,8 +83,14 @@ def test_misspecified_model_flags_localized_and_sequential_structure() -> None:
     result = fit_spectrum(Spectrum(energy, intensity, region="C 1s"), _configuration(multistart=1))
     report = build_diagnostic_report(result, created_at="2026-08-09T00:00:00+00:00")
     codes = {warning.code for warning in report.warnings}
+    residuals = report.metrics["residuals"]
 
-    assert report.metrics["residuals"]["structured_residual_detected"] is True
+    assert residuals["structured_residual_detected"] is True
+    assert (
+        abs(residuals["autocorrelation"]["1"]) >= AUTOCORRELATION_WARNING
+        or residuals["durbin_watson"] <= DURBIN_WATSON_LOW
+        or residuals["durbin_watson"] >= DURBIN_WATSON_HIGH
+    )
     assert "structured_residual_sequence" in codes
     assert "localized_positive_residual" in codes
     assert report.summary["chemical_correctness_assessed"] is False
