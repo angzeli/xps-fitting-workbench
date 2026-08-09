@@ -11,6 +11,7 @@ import pytest
 from xps_fitting.configuration import load_config
 from xps_fitting.lineshapes import pseudo_voigt
 from xps_fitting.optimiser import fit_spectrum
+from xps_fitting.project import initialise_project
 from xps_fitting.project_workflow import fit_region_candidates
 from xps_fitting.result import FitResult
 from xps_fitting.spectrum import Spectrum
@@ -70,6 +71,7 @@ def test_o1s_synthetic_recovery(filename, components) -> None:
 
 
 def test_candidate_persistence_precedes_diagnostic_plotting(tmp_path, monkeypatch) -> None:
+    project = initialise_project(tmp_path / "project")
     source = tmp_path / "N1s Scan.VGD"
     source.write_bytes(b"experimental")
     x = np.linspace(398.0, 402.0, 41)
@@ -119,7 +121,7 @@ def test_candidate_persistence_precedes_diagnostic_plotting(tmp_path, monkeypatc
     )
 
     output = fit_region_candidates(
-        tmp_path,
+        project,
         "PDI-H-COOH",
         "N1s",
         configuration_paths=(FIT_CONFIGS / "pdi_h_cooh_n1s_1.json",),

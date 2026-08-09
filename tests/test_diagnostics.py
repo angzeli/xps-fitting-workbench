@@ -166,7 +166,7 @@ def test_diagnostic_artifact_is_immutable_reproducible_and_cli_writable(clean_re
     assert (
         main(
             [
-                "--repository",
+                "--project",
                 str(root),
                 "diagnose",
                 str(bundle),

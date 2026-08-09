@@ -41,7 +41,7 @@ route is now:
 ```bash
 PYTHONPATH=src MPLBACKEND=Agg python examples/plot_pdi_h_cooh_c1s_publication.py \
   --sample-manifest artifacts/reviewed/PDI-H-COOH/sample_manifest.json \
-  --output-dir figures/final/PDI-H-COOH
+  --output-dir plots/final/PDI-H-COOH
 ```
 
 The sample manifest resolves the calibrated reviewed bundle, review record, and

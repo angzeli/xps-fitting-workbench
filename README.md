@@ -32,7 +32,8 @@ in [the workflow](docs/scientific_workflow.md),
 [review guide](docs/reviewing_fits.md), [calibration guide](docs/calibration.md),
 [diagnostic report guide](docs/diagnostics.md),
 [advanced-model guide](docs/advanced_models.md),
-[global-fitting guide](docs/global_fitting.md), and
+[global-fitting guide](docs/global_fitting.md),
+[standalone-project guide](docs/standalone_projects.md), and
 [backup guide](docs/artifacts_and_backups.md).
 
 The package version is 0.3.0. `xps_fitting.__version__`, built package metadata,
@@ -44,7 +45,24 @@ identify synthetic versus tracked experimental input, and default to the ignored
 `outputs/examples/` directory. See the [complete example index](examples/README.md)
 or run `python scripts/run_all_examples.py`. Example figures use PNG and PDF only.
 
-## Installation
+## Installation and standalone projects
+
+Install the package into a Python environment using a wheel or your package
+installer. Once `xps-fit --version` works, analysis projects do not need this
+repository, Git, or an editable installation:
+
+```bash
+xps-fit init my-xps-study
+cd my-xps-study
+xps-fit doctor
+```
+
+`project.yaml` identifies the project. Commands started anywhere below the project
+directory discover it automatically; `--project PATH` selects one explicitly.
+See the [standalone-project guide](docs/standalone_projects.md) for the complete
+layout and workflow.
+
+For package development in this checkout:
 
 ```bash
 uv sync --python 3.13
@@ -62,8 +80,9 @@ The main directories have distinct purposes:
 | `data/raw/` | immutable acquired VGD/XML data | no |
 | `artifacts/candidates/` | persisted unreviewed fits | only after review/backup |
 | `artifacts/reviewed/` | durable scientific records | no |
-| `figures/diagnostic/` | review figures | yes after review |
-| `figures/final/` | regenerated manuscript PNG/PDF | yes |
+| `reports/` | diagnostic and global-fit reports | back up when part of the analysis record |
+| `plots/diagnostic/` | review plots | yes after review |
+| `plots/final/` | regenerated manuscript PNG/PDF | yes |
 | `configs/fits/` | candidate hypotheses | no |
 | `configs/plots/` | figure recipes | no |
 
@@ -87,7 +106,7 @@ Existing notebooks may continue importing `xps_vgd_utils`. New code can use
 `xps_fitting.io_vgd.read_vgd`; `vgd-reader` is installed by `uv sync`. Examples
 and tests use deterministic synthetic data rather than copying
 the tracked experimental files. The separate validation script reads tracked files
-in place. Run `python examples/load_spectrum.py` after an editable install.
+in place. Run `python examples/load_spectrum.py` after installing the package.
 
 ## Physical model
 
@@ -155,8 +174,8 @@ Generate an immutable JSON artifact and a matching analyst-readable Markdown rep
 from any intact fit bundle:
 
 ```bash
-uv run xps-fit diagnose artifacts/candidates/PDI-H-COOH/C1s.candidate.bundle \
-  --output-dir outputs/diagnostics
+xps-fit diagnose artifacts/candidates/PDI-H-COOH/C1s.candidate.bundle \
+  --output-dir reports/diagnostics
 ```
 
 The report records hashes of the exact `FitResult`, configuration, and source bundle,
@@ -393,14 +412,14 @@ raw-equals-total fixtures, trivial backgrounds, source/configuration hash errors
 and inconsistent calibration records.
 
 ```bash
-uv run xps-fit plot-region \
+xps-fit plot-region \
   --sample PDI-H-COOH \
   --region C1s \
   --recipe configs/plots/c1s_publication.json
 ```
 
 The command creates a 600 dpi PNG, vector PDF, and provenance JSON under
-`figures/final/PDI-H-COOH/` without importing or calling the optimiser. It prints
+`plots/final/PDI-H-COOH/` without importing or calling the optimiser. It prints
 the source bundle and exact calibration offset. The generic `xps-fit plot` command
 remains available for diagnostic/legacy rendering, but it is not the final
 experimental publication gate.

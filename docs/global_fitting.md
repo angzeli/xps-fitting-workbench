@@ -72,16 +72,17 @@ that documents the always spectrum-specific background.
 Validate paths, local configurations, and parameter coverage without optimizing:
 
 ```bash
-xps-fit global-fit global_model.json --output outputs/pdi.global-fit.json --dry-run
+xps-fit global-fit global_model.json --output reports/pdi.global-fit.json --dry-run
 ```
 
 Run and persist the complete result:
 
 ```bash
-xps-fit global-fit global_model.json --output outputs/pdi.global-fit.json
+xps-fit global-fit global_model.json --output reports/pdi.global-fit.json
 ```
 
-Existing output is never replaced unless `--overwrite` is supplied. The saved JSON
+Without `--output`, the result is written under the project's configured `reports/`
+directory. Existing output is never replaced unless `--overwrite` is supplied. The saved JSON
 contains all nested curves and can be reloaded with `load_global_fit_result()`.
 
 ## Result and covariance

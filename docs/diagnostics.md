@@ -16,12 +16,13 @@ conditions, reference spectra, physical constraints, and other chemical evidence
 Run the command on an intact candidate or reviewed fit bundle:
 
 ```bash
-uv run xps-fit diagnose PATH/TO/result.bundle \
-  --output-dir outputs/diagnostics \
+xps-fit diagnose PATH/TO/result.bundle \
+  --output-dir reports/diagnostics \
   --output-name c1s-diagnostics
 ```
 
-This writes `c1s-diagnostics.json`, the machine-readable artifact, and
+Without `--output-dir`, the project writes under its configured `reports/diagnostics/`
+directory. This writes `c1s-diagnostics.json`, the machine-readable artifact, and
 `c1s-diagnostics.md`, the matching human-readable report. Existing files are not
 replaced unless `--overwrite` is given. `--dry-run` reports the planned paths without
 writing them. Bundle integrity and provenance errors prevent report generation;
@@ -105,7 +106,7 @@ generation evidence while referring to the same stable artifact identifier.
 Diagnostics are optional and never form an automatic publication gate:
 
 ```bash
-uv run xps-fit plot-region \
+xps-fit plot-region \
   --sample PDI-H-COOH \
   --region C1s \
   --recipe configs/plots/c1s_publication.json \

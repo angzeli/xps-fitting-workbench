@@ -1,4 +1,4 @@
-"""Verify package metadata, installation entry points, and source discovery."""
+"""Verify package metadata, installation entry points, and project health."""
 
 import json
 import subprocess
@@ -17,7 +17,7 @@ def test_package_imports() -> None:
     assert xps_fitting.__version__ == "0.3.0"
 
 
-def test_editable_backend_uses_the_source_package() -> None:
+def test_build_backend_packages_the_source_module() -> None:
     root = Path(__file__).resolve().parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
 
@@ -37,14 +37,15 @@ def test_console_entry_point_imports() -> None:
     assert completed.stdout.strip() == "xps-fit 0.3.0"
 
 
-def test_doctor_reports_the_repository_source(capsys) -> None:
+def test_doctor_reports_a_valid_project_without_requiring_editable_install(capsys) -> None:
     from xps_fitting.cli import main
 
     root = Path(__file__).resolve().parents[1]
-    assert main(["--repository", str(root), "doctor"]) == 0
+    assert main(["--project", str(root), "doctor"]) == 0
     report = json.loads(capsys.readouterr().out)
 
     assert report["healthy"] is True
-    assert report["editable"] is True
-    assert Path(report["package_import_path"]) == root / "src" / "xps_fitting"
-    assert report["source_and_installed_versions_match"] is True
+    assert report["project_valid"] is True
+    assert Path(report["project_path"]) == root
+    assert report["missing_folders"] == []
+    assert "editable" not in report

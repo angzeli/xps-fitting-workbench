@@ -33,17 +33,21 @@ The full parameter name ends in `.centre` inside the bundle.
 
 ## Permission or environment errors
 
-Run `uv run xps-fit doctor`. If `uv run` reports `No module named 'xps_fitting'`,
-repair the editable installation with:
+Run `xps-fit doctor` from the project or pass `--project PATH`. The JSON report
+identifies an invalid `project.yaml`, missing runtime dependencies, absent folders,
+and unreadable or unwritable paths. A normal installed package is supported; an
+editable installation is not required.
+
+If no project is found, create one or move into an existing project:
 
 ```bash
-uv sync --python 3.13 --reinstall-package xps-fitting-workbench
-uv run xps-fit doctor
+xps-fit init PROJECT_NAME
+cd PROJECT_NAME
+xps-fit doctor
 ```
 
-The normal workflow is editable; `--no-editable` is not required. On macOS, make
-the launcher executable with `chmod +x Start_XPS_Workflow.command`. Ensure the
-repository and artifact directories are writable and that raw files are readable.
+Do not recreate a reported missing `data/raw/` or `artifacts/` directory until you
+have confirmed that scientific data were not moved or mounted elsewhere.
 
 ## Candidate or figure output already exists
 
@@ -51,7 +55,7 @@ Existing scientific candidates are protected from silent replacement. If you
 really intend to recreate an unreviewed fit, use:
 
 ```bash
-uv run xps-fit fit-region --sample SAMPLE --region REGION \
+xps-fit fit-region --sample SAMPLE --region REGION \
   --overwrite-candidates --overwrite-figures
 ```
 

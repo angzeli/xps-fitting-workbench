@@ -11,6 +11,12 @@ Raw Spectrum
   -> publication PNG/PDF + optional diagnostics
 ```
 
+The workflow runs inside a standalone project identified by `project.yaml`.
+Project discovery starts in the current directory and walks upward, so the package
+installation and the analysis directory are independent. Configured raw-data,
+configuration, artifact, report, and plot directories are resolved from that
+project boundary; no Git checkout or editable installation is required.
+
 A raw spectrum contains measured energy and intensity. A `FitResult` additionally
 contains the exact background, component curves, total fit, residual, fitted
 parameters, uncertainties, configuration, convergence evidence, and provenance.

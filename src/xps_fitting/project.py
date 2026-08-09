@@ -37,8 +37,8 @@ def _parse_project_yaml(path: Path) -> dict[str, str]:
     """Parse the intentionally flat project schema without a YAML dependency."""
     values: dict[str, str] = {}
     for line_number, source_line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = source_line.split("#", 1)[0].strip()
-        if not line:
+        line = source_line.strip()
+        if not line or line.startswith("#"):
             continue
         if ":" not in line:
             raise ValueError(f"invalid {PROJECT_FILENAME} line {line_number}: expected key: value")

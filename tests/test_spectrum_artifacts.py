@@ -9,6 +9,7 @@ import pytest
 
 from xps_fitting.cli import main
 from xps_fitting.io_vgd import read_vgd
+from xps_fitting.project import initialise_project
 from xps_fitting.sample_manifest import activate_reviewed_bundle, create_sample_manifest, load_sample_manifest
 from xps_fitting.spectrum import Spectrum
 from xps_fitting.spectrum_artifacts import (
@@ -90,15 +91,15 @@ def test_existing_survey_cli_review_preserves_arrays_without_fitting(tmp_path, m
     spectrum = read_vgd(source)
     original_energy = spectrum.binding_energy.copy()
     original_intensity = spectrum.intensity.copy()
-    (tmp_path / "pyproject.toml").write_text("[project]\nname='test'\nversion='0'\n")
-    copied_source = tmp_path / "data" / "raw" / "PDI-H-COOH" / "XPS Survey.VGD"
+    project = initialise_project(tmp_path / "project")
+    copied_source = project / "data" / "raw" / "PDI-H-COOH" / "XPS Survey.VGD"
     copied_source.parent.mkdir(parents=True)
     copyfile(source, copied_source)
 
     status = main(
         [
-            "--repository",
-            str(tmp_path),
+            "--project",
+            str(project),
             "review-spectrum",
             "--sample",
             "PDI-H-COOH",
@@ -111,16 +112,16 @@ def test_existing_survey_cli_review_preserves_arrays_without_fitting(tmp_path, m
     )
 
     assert status == 0
-    bundle = tmp_path / "artifacts" / "reviewed" / "PDI-H-COOH" / "uncalibrated" / "Survey.review-v1.spectrum"
+    bundle = project / "artifacts" / "reviewed" / "PDI-H-COOH" / "uncalibrated" / "Survey.review-v1.spectrum"
     reloaded = load_spectrum_bundle(bundle)
     assert reloaded.region == "XPS Survey"
     assert reloaded.sample_name == "PDI-H-COOH"
     assert reloaded.metadata["source_sample_name"] == "3.10-3"
     np.testing.assert_array_equal(reloaded.binding_energy, original_energy)
     np.testing.assert_array_equal(reloaded.intensity, original_intensity)
-    report = validate_spectrum_bundle(bundle, repository_root=tmp_path)
+    report = validate_spectrum_bundle(bundle, repository_root=project)
     assert not report.errors
-    manifest = load_sample_manifest(tmp_path / "artifacts" / "reviewed" / "PDI-H-COOH" / "sample_manifest.json")
+    manifest = load_sample_manifest(project / "artifacts" / "reviewed" / "PDI-H-COOH" / "sample_manifest.json")
     assert manifest.reviewed_uncalibrated["Survey"].endswith("Survey.review-v1.spectrum")
 
     monkeypatch.setattr(

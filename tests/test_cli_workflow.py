@@ -4,14 +4,14 @@ import numpy as np
 
 from xps_fitting.artifacts import save_candidate_bundle
 from xps_fitting.cli import main
+from xps_fitting.project import initialise_project
 from xps_fitting.result import FitResult
 from xps_fitting.sample_manifest import create_sample_manifest
 
 
 def _repository(tmp_path):
-    """Create the minimal marker used by repository-root discovery."""
-    (tmp_path / "pyproject.toml").write_text("[project]\nname='test'\nversion='0'\n")
-    return tmp_path
+    """Create an isolated standalone project for CLI lifecycle tests."""
+    return initialise_project(tmp_path / "project")
 
 
 def _candidate(root):
@@ -50,7 +50,7 @@ def _candidate(root):
 def test_validate_bundle_reports_candidate_as_not_publication_eligible(tmp_path, capsys) -> None:
     root = _repository(tmp_path)
     bundle = _candidate(root)
-    status = main(["--repository", str(root), "validate-bundle", str(bundle)])
+    status = main(["--project", str(root), "validate-bundle", str(bundle)])
     assert status == 1
     assert "Publication eligible: no" in capsys.readouterr().out
 
@@ -61,7 +61,7 @@ def test_review_region_cancellation_creates_no_reviewed_artifact(tmp_path, monke
     monkeypatch.setattr("builtins.input", lambda _: "3")
     status = main(
         [
-            "--repository",
+            "--project",
             str(root),
             "review-region",
             "--sample",
@@ -80,7 +80,7 @@ def test_review_region_can_record_rejection_without_promotion(tmp_path, capsys) 
     _candidate(root)
     status = main(
         [
-            "--repository",
+            "--project",
             str(root),
             "review-region",
             "--sample",
@@ -110,20 +110,20 @@ def test_validate_sample_reports_review_state_and_exact_next_commands(tmp_path, 
     manifest = root / "artifacts" / "reviewed" / "PDI-H-COOH" / "sample_manifest.json"
     create_sample_manifest("PDI-H-COOH", raw, manifest, repository_root=root)
 
-    status = main(["--repository", str(root), "validate-sample", "--sample", "PDI-H-COOH"])
+    status = main(["--project", str(root), "validate-sample", "--sample", "PDI-H-COOH"])
     output = capsys.readouterr().out
     assert status == 0
     assert '"calibration_readiness": "not ready"' in output
     assert '"N1s": "missing"' in output
-    assert "uv run xps-fit review-region --sample PDI-H-COOH --region N1s" in output
+    assert "xps-fit review-region --sample PDI-H-COOH --region N1s" in output
     assert "--allow-incomplete" not in output
 
 
 def test_clean_generated_dry_run_lists_but_preserves_files(tmp_path, capsys) -> None:
     root = _repository(tmp_path)
-    generated = root / "outputs" / "old.png"
-    generated.parent.mkdir()
+    generated = root / "plots" / "diagnostic" / "old.png"
+    generated.parent.mkdir(parents=True)
     generated.write_text("figure")
-    status = main(["--repository", str(root), "clean-generated", "--dry-run"])
+    status = main(["--project", str(root), "clean-generated", "--dry-run"])
     assert status == 0 and generated.exists()
     assert f"Would remove: {generated}" in capsys.readouterr().out
