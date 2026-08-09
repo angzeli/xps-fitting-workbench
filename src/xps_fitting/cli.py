@@ -6,6 +6,7 @@ import argparse
 import importlib.metadata
 import importlib.util
 import json
+import os
 import sys
 from collections.abc import Callable
 from dataclasses import replace
@@ -69,8 +70,12 @@ def _json_output(value: Any) -> None:
 
 def _project(args: argparse.Namespace) -> ProjectConfig:
     """Resolve the project option through ``project.yaml`` discovery."""
-    start = getattr(args, "project", None) or getattr(args, "repository", None) or "."
-    return discover_project(start)
+    return discover_project(_project_start(args))
+
+
+def _project_start(args: argparse.Namespace) -> str | Path:
+    """Return the explicit project anchor or the current directory."""
+    return getattr(args, "project", None) or getattr(args, "repository", None) or "."
 
 
 def _repository(args: argparse.Namespace) -> Path:
@@ -143,32 +148,95 @@ def _run_inspect(args: argparse.Namespace) -> int:
 
 
 def _run_doctor(args: argparse.Namespace) -> int:
-    """Report whether the active installation matches this repository."""
-    root = _repository(args)
-    distribution = importlib.metadata.distribution("xps-fitting-workbench")
-    direct_url_text = distribution.read_text("direct_url.json")
-    direct_url = json.loads(direct_url_text) if direct_url_text else {}
+    """Check standalone project structure, dependencies, and permissions."""
     dependencies = {
         name: importlib.util.find_spec(name) is not None
         for name in ("lmfit", "matplotlib", "numpy", "openpyxl", "pandas", "scipy", "vgd_reader")
     }
+    python_supported = sys.version_info >= (3, 10)
+    try:
+        installed_version: str | None = importlib.metadata.version("xps-fitting-workbench")
+    except importlib.metadata.PackageNotFoundError:
+        installed_version = None
+
+    try:
+        project = discover_project(_project_start(args))
+    except (FileNotFoundError, OSError, ValueError) as exc:
+        report = {
+            "healthy": False,
+            "project_valid": False,
+            "project_error": str(exc),
+            "python_path": sys.executable,
+            "python_supported": python_supported,
+            "package_import_path": str(Path(__file__).resolve().parent),
+            "package_version": __version__,
+            "installed_distribution_version": installed_version,
+            "dependencies": dependencies,
+            "missing_folders": [],
+            "permissions": {},
+        }
+        _json_output(report)
+        return 1
+
+    configured_directories = {
+        "data_raw": project.data_raw,
+        "configs": project.configs,
+        "artifacts": project.artifacts,
+        "reports": project.reports,
+        "plots": project.plots,
+    }
+    directory_checks = {
+        name: {
+            "path": str(path),
+            "exists": path.exists(),
+            "is_directory": path.is_dir(),
+            "readable": path.is_dir() and os.access(path, os.R_OK | os.X_OK),
+            "writable": path.is_dir() and os.access(path, os.W_OK | os.X_OK),
+        }
+        for name, path in configured_directories.items()
+    }
+    missing_folders = [
+        str(path) for name, path in configured_directories.items() if not directory_checks[name]["is_directory"]
+    ]
+    permissions = {
+        "project_configuration_readable": os.access(project.configuration_file, os.R_OK),
+        "project_root_readable": os.access(project.root, os.R_OK | os.X_OK),
+        "project_root_writable": os.access(project.root, os.W_OK | os.X_OK),
+        "directories": directory_checks,
+    }
+    directory_permissions_healthy = all(
+        path.is_dir()
+        and os.access(path, os.R_OK | os.X_OK)
+        and os.access(path, os.W_OK | os.X_OK)
+        for path in configured_directories.values()
+    )
+    permissions_healthy = (
+        directory_permissions_healthy
+        and os.access(project.configuration_file, os.R_OK)
+        and os.access(project.root, os.R_OK | os.W_OK | os.X_OK)
+    )
+    healthy = (
+        python_supported
+        and installed_version is not None
+        and all(dependencies.values())
+        and not missing_folders
+        and permissions_healthy
+    )
     package_path = Path(__file__).resolve().parent
-    expected_source = (root / "src" / "xps_fitting").resolve()
-    versions_match = distribution.version == __version__
-    source_matches = package_path == expected_source
-    editable = bool(direct_url.get("dir_info", {}).get("editable"))
     report = {
-        "healthy": editable and versions_match and source_matches and all(dependencies.values()),
+        "healthy": healthy,
+        "project_valid": True,
+        "project_name": project.name,
+        "project_path": str(project.root),
+        "project_configuration": str(project.configuration_file),
         "python_path": sys.executable,
+        "python_supported": python_supported,
         "package_import_path": str(package_path),
         "package_version": __version__,
-        "installed_distribution_version": distribution.version,
-        "repository_path": str(root),
-        "editable": editable,
-        "source_path_matches_repository": source_matches,
-        "source_and_installed_versions_match": versions_match,
+        "installed_distribution_version": installed_version,
         "dependencies": dependencies,
-        "repair_command": "uv sync --python 3.13 --reinstall-package xps-fitting-workbench",
+        "missing_folders": missing_folders,
+        "permissions": permissions,
     }
     _json_output(report)
     return 0 if report["healthy"] else 1
@@ -760,7 +828,7 @@ def _build_parser() -> argparse.ArgumentParser:
     inspect_parser = subparsers.add_parser("inspect-sample", help="inspect raw files and artifact states")
     inspect_parser.add_argument("--sample", required=True)
 
-    subparsers.add_parser("doctor", help="report environment and editable-install health")
+    subparsers.add_parser("doctor", help="check project, dependencies, folders, and permissions")
 
     fit_region_parser = subparsers.add_parser("fit-region", help="persist configured candidates before diagnostics")
     fit_region_parser.add_argument("--sample", required=True)
