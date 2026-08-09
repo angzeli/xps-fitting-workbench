@@ -16,6 +16,8 @@ from ._version import __version__
 from .artifacts import validate_fit_bundle
 from .calibration_workflow import calibrate_reviewed_sample, prepare_sample_calibration
 from .cleanup import clean_generated
+from .diagnostics import build_diagnostic_report, save_diagnostic_report
+from .export import load_fit_bundle
 from .io_vgd import read_vgd
 from .naming import make_output_name, result_output_name, validate_output_stem
 from .plotting.configuration import load_plot_config
@@ -479,6 +481,41 @@ def _run_validate_bundle(args: argparse.Namespace) -> int:
     return 0 if report.publication_eligible else 1
 
 
+def _run_diagnose(args: argparse.Namespace) -> int:
+    """Generate JSON and Markdown diagnostics for one intact fit bundle."""
+    bundle = Path(args.fit_bundle).resolve()
+    validation = validate_fit_bundle(bundle, repository_root=_repository(args))
+    if validation.errors:
+        raise ValueError("fit bundle failed integrity or provenance validation:\n" + "\n".join(validation.errors))
+    result = load_fit_bundle(bundle)
+    report = build_diagnostic_report(result, source_bundle=bundle)
+    output_directory = Path(args.output_dir).resolve() if args.output_dir else bundle.parent
+    stem = (
+        validate_output_stem(args.output_name)
+        if args.output_name
+        else make_output_name(
+            model=bundle.stem,
+            plot_type="diagnostics",
+        )
+    )
+    paths = save_diagnostic_report(
+        report,
+        output_directory,
+        stem=stem,
+        overwrite=args.overwrite,
+        dry_run=args.dry_run,
+    )
+    _json_output(
+        {
+            "source_bundle": bundle,
+            "summary": report.to_dict()["summary"],
+            "outputs": paths,
+            "dry_run": args.dry_run,
+        }
+    )
+    return 0
+
+
 def _run_validate_sample(args: argparse.Namespace) -> int:
     """Validate the active artifacts linked from one sample manifest."""
     result = validate_sample(
@@ -701,6 +738,16 @@ def _build_parser() -> argparse.ArgumentParser:
     validate_bundle_parser.add_argument("path")
     validate_bundle_parser.add_argument("--require-calibrated", action="store_true")
 
+    diagnose_parser = subparsers.add_parser(
+        "diagnose",
+        help="write statistical and numerical diagnostics for one fit bundle",
+    )
+    diagnose_parser.add_argument("fit_bundle")
+    diagnose_parser.add_argument("--output-dir")
+    diagnose_parser.add_argument("--output-name", help="filesystem-safe output stem")
+    diagnose_parser.add_argument("--overwrite", action="store_true")
+    diagnose_parser.add_argument("--dry-run", action="store_true")
+
     validate_sample_parser = subparsers.add_parser("validate-sample", help="audit linked sample artifacts")
     validate_sample_parser.add_argument("--sample", required=True)
     validate_sample_parser.add_argument("--require-calibrated", action="store_true")
@@ -731,6 +778,7 @@ _COMMAND_HANDLERS: dict[str, CommandHandler] = {
     "plot-region": _run_plot_region,
     "plot-sample": _run_plot_sample,
     "validate-bundle": _run_validate_bundle,
+    "diagnose": _run_diagnose,
     "validate-sample": _run_validate_sample,
     "validate-calibration": _run_validate_sample,
     "clean-generated": _run_cleanup,
