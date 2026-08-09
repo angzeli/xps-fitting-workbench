@@ -426,6 +426,7 @@ def _run_plot_region(args: argparse.Namespace) -> int:
         repository_root=root,
         overwrite=args.overwrite,
         dry_run=args.dry_run,
+        include_diagnostics=getattr(args, "include_diagnostics", False),
     )
     import matplotlib.pyplot as plt
 
@@ -446,6 +447,7 @@ def _run_plot_sample(args: argparse.Namespace) -> int:
         repository_root=root,
         overwrite=args.overwrite,
         dry_run=args.dry_run,
+        include_diagnostics=getattr(args, "include_diagnostics", False),
     )
     _json_output(
         {
@@ -726,6 +728,11 @@ def _build_parser() -> argparse.ArgumentParser:
     plot_region_parser.add_argument("--output-dir")
     plot_region_parser.add_argument("--overwrite", action="store_true")
     plot_region_parser.add_argument("--dry-run", action="store_true")
+    plot_region_parser.add_argument(
+        "--include-diagnostics",
+        action="store_true",
+        help="write non-blocking JSON and Markdown fit diagnostics beside the figure",
+    )
 
     plot_sample_parser = subparsers.add_parser("plot-sample", help="plot every calibrated region and sample panel")
     plot_sample_parser.add_argument("--sample", required=True)
@@ -733,6 +740,11 @@ def _build_parser() -> argparse.ArgumentParser:
     plot_sample_parser.add_argument("--output-dir")
     plot_sample_parser.add_argument("--overwrite", action="store_true")
     plot_sample_parser.add_argument("--dry-run", action="store_true")
+    plot_sample_parser.add_argument(
+        "--include-diagnostics",
+        action="store_true",
+        help="write non-blocking diagnostics for each fitted region",
+    )
 
     validate_bundle_parser = subparsers.add_parser("validate-bundle", help="audit one scientific artifact bundle")
     validate_bundle_parser.add_argument("path")

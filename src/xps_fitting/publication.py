@@ -13,6 +13,7 @@ from matplotlib.figure import Figure
 
 from ._version import __version__
 from .artifacts import canonical_region, load_publication_bundle, utc_now
+from .diagnostics import build_diagnostic_report, save_diagnostic_report
 from .naming import resolve_sample_output_stem
 from .plotting.configuration import load_plot_config
 from .plotting.recipes import plot_from_config
@@ -118,11 +119,13 @@ def plot_publication_region(
     repository_root: str | Path | None = None,
     overwrite: bool = False,
     dry_run: bool = False,
+    include_diagnostics: bool = False,
 ) -> tuple[Figure, Axes | np.ndarray, dict[str, Path], dict[str, Any]]:
     """Render PNG/PDF from a calibrated stored result without fitting or mutation.
 
-    Recipe validation and provenance collision checks precede rendering. Dry runs
-    return planned figure and provenance paths without writing either artifact.
+    Recipe validation and provenance collision checks precede rendering. Optional
+    diagnostics report concerns without changing publication eligibility. Dry runs
+    return planned figure, provenance, and diagnostic paths without writing them.
     """
     result, report, provenance = load_publication_region(
         manifest_path,
@@ -162,6 +165,32 @@ def plot_publication_region(
     provenance_path = Path(output_directory) / f"{config.output_filename}.provenance.json"
     if provenance_path.exists() and not overwrite:
         raise FileExistsError(f"figure provenance already exists: {provenance_path}")
+    diagnostic_report = None
+    diagnostic_paths: dict[str, Path] = {}
+    if include_diagnostics and isinstance(result, FitResult):
+        diagnostic_report = build_diagnostic_report(
+            result,
+            source_bundle=provenance["reviewed_calibrated_bundle"],
+            created_at=str(provenance["generation_timestamp"]),
+        )
+        diagnostic_paths = save_diagnostic_report(
+            diagnostic_report,
+            output_directory,
+            stem=f"{config.output_filename}-diagnostics",
+            overwrite=overwrite,
+            dry_run=True,
+        )
+        provenance["diagnostics"] = {
+            "included": True,
+            "artifact_id": diagnostic_report.artifact_id,
+            "summary": diagnostic_report.to_dict()["summary"],
+            "outputs": {name: str(path) for name, path in diagnostic_paths.items()},
+        }
+    elif include_diagnostics:
+        provenance["diagnostics"] = {
+            "included": False,
+            "reason": "raw Survey spectra have no fitted-model diagnostics",
+        }
     # Snapshot numerical inputs so rendering is also checked for in-memory mutation.
     if isinstance(result, FitResult):
         before = result.to_dict()
@@ -190,11 +219,23 @@ def plot_publication_region(
             raise RuntimeError("publication plotting mutated the reviewed Survey")
     else:
         raise TypeError("unsupported publication artifact type")
-    provenance["outputs"] = {name: str(path) for name, path in paths.items()}
+    if diagnostic_report is not None:
+        diagnostic_paths = save_diagnostic_report(
+            diagnostic_report,
+            output_directory,
+            stem=f"{config.output_filename}-diagnostics",
+            overwrite=overwrite,
+            dry_run=dry_run,
+        )
+    output_paths = {
+        **paths,
+        **{f"diagnostics_{name}": path for name, path in diagnostic_paths.items()},
+    }
+    provenance["outputs"] = {name: str(path) for name, path in output_paths.items()}
     if not dry_run:
         provenance_path.parent.mkdir(parents=True, exist_ok=True)
         provenance_path.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
-    return figure, axes, {**paths, "provenance": provenance_path}, provenance
+    return figure, axes, {**output_paths, "provenance": provenance_path}, provenance
 
 
 def plot_publication_sample(
@@ -205,6 +246,7 @@ def plot_publication_sample(
     repository_root: str | Path | None = None,
     overwrite: bool = False,
     dry_run: bool = False,
+    include_diagnostics: bool = False,
 ) -> tuple[dict[str, dict[str, Path]], dict[str, Any]]:
     """Generate five individual figures and a sample panel without fitting.
 
@@ -254,11 +296,12 @@ def plot_publication_sample(
         raise ValueError("publication inputs contain mixed calibration states")
 
     outputs: dict[str, dict[str, Path]] = {}
+    diagnostic_summaries: dict[str, Any] = {}
     import matplotlib.pyplot as plt
 
     # Individual figures and the panel are regenerated from the same validated inputs.
     for region in PANEL_REGIONS:
-        figure, _, paths, _ = plot_publication_region(
+        figure, _, paths, region_provenance = plot_publication_region(
             path,
             region,
             recipe_paths[region],
@@ -266,9 +309,12 @@ def plot_publication_sample(
             repository_root=repository_root,
             overwrite=overwrite,
             dry_run=dry_run,
+            include_diagnostics=include_diagnostics,
         )
         plt.close(figure)
         outputs[region] = paths
+        if include_diagnostics:
+            diagnostic_summaries[region] = region_provenance["diagnostics"]
     panel_filename = resolve_sample_output_stem(
         str(data.get("output_filename", "{sample_slug}_xps_panel")),
         sample=manifest.sample,
@@ -286,6 +332,12 @@ def plot_publication_sample(
         "generation_timestamp": utc_now(),
         "publication_validation": validations,
     }
+    if include_diagnostics:
+        panel_provenance["diagnostics"] = {
+            "included": True,
+            "regions": diagnostic_summaries,
+            "publication_blocked": False,
+        }
     panel, _, panel_paths = plot_sample_panel(
         datasets,
         configs,
