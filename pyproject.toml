@@ -4,6 +4,33 @@ version = "0.3.0"
 description = "Reproducible, chemistry-constrained XPS peak fitting"
 readme = "README.md"
 requires-python = ">=3.10"
+authors = [
+  { name = "Angze Li" },
+]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = [
+  "XPS",
+  "X-ray photoelectron spectroscopy",
+  "spectroscopy",
+  "peak fitting",
+  "scientific computing",
+  "reproducibility",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Chemistry",
+]
 dependencies = [
   "lmfit>=1.2",
   "matplotlib>=3.7",
@@ -26,6 +53,10 @@ dev = [
 
 [project.scripts]
 xps-fit = "xps_fitting.cli:main"
+
+[project.urls]
+Repository = "https://github.com/angzeli/xps-fitting-workbench"
+Issues = "https://github.com/angzeli/xps-fitting-workbench/issues"
 
 [build-system]
 requires = ["uv_build>=0.11.3,<0.12.0"]
