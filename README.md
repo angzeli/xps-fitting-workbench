@@ -30,7 +30,8 @@ reviewed calibrated artifacts and writes a provenance sidecar; it never refits.
 Start with the [plain-language quick start](QUICKSTART.md). Scientific details are
 in [the workflow](docs/scientific_workflow.md),
 [review guide](docs/reviewing_fits.md), [calibration guide](docs/calibration.md),
-and [backup guide](docs/artifacts_and_backups.md).
+[diagnostic report guide](docs/diagnostics.md), and
+[backup guide](docs/artifacts_and_backups.md).
 
 The package version is 0.3.0. `xps_fitting.__version__`, built package metadata,
 and the version recorded in new `FitResult.software_versions` all derive from the
@@ -124,6 +125,27 @@ nonphysical backgrounds, convergence problems, and multistart sensitivity. These
 diagnostics do not prove chemical correctness. `plot_fit` draws raw points,
 background, components, total fit, and an optional residual panel with the binding
 energy axis reversed; it can save a diagnostic PNG.
+
+### Automated diagnostic reports
+
+**A statistically optimal fit is not necessarily chemically valid.** The automated
+diagnostic layer converts stored numerical evidence into a reproducible decision aid;
+it never approves or rejects an assignment. It reports residual error and structure,
+parameter bounds and relative uncertainty, extreme correlations, multistart
+instability, model size, weak constraints, small components, and component overlap.
+
+Generate an immutable JSON artifact and a matching analyst-readable Markdown report
+from any intact fit bundle:
+
+```bash
+uv run xps-fit diagnose artifacts/candidates/PDI-H-COOH/C1s.candidate.bundle \
+  --output-dir outputs/diagnostics
+```
+
+The report records hashes of the exact `FitResult`, configuration, and source bundle,
+plus the package version and generation timestamp. Threshold warnings describe
+statistical, numerical, or modelling concerns only. See the
+[diagnostic report guide](docs/diagnostics.md) for metric definitions and thresholds.
 
 ## Candidate models
 
@@ -487,7 +509,8 @@ can vary slightly with local font/Matplotlib versions, and no automatic chemical
 assignment or unrestricted peak discovery is planned.
 
 Further guidance: [plotting style](docs/plotting_style_guide.md),
-[figure reproducibility](docs/figure_reproducibility.md), and
+[figure reproducibility](docs/figure_reproducibility.md),
+[diagnostic reports](docs/diagnostics.md), and
 [FitResult contract](docs/fitresult_contract.md).
 
 ## Author

@@ -8,7 +8,21 @@ carry uncertainty/correlation estimates, statistics, warnings, the exact configu
 source metadata, convergence evidence, and software versions. `to_dict()` converts
 arrays and NumPy scalars to JSON-compatible values. See `fitresult.schema.json`.
 
+New fits record both `convergence.multistart_rss` and
+`convergence.multistart_parameters`. The latter is one fitted-parameter mapping per
+multistart solution and lets diagnostics distinguish a stable objective value from
+unstable parameter estimates. Legacy bundles without this optional history remain
+loadable; their report marks multistart parameter history as unavailable.
+
 Phase 2 should consume this interface and must not recompute the scientific model.
+
+## DiagnosticReport relationship
+
+`xps_fitting.diagnostics.DiagnosticReport` is a separate, immutable analysis artifact.
+It hashes the complete `FitResult` and its configuration, then stores residual,
+parameter, correlation, and model-complexity metrics with threshold-based findings.
+It does not modify or become part of the source `FitResult`, and it never records a
+chemical-validity decision. See [diagnostics.md](diagnostics.md).
 
 ## Binding-energy calibration
 

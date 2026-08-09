@@ -303,12 +303,19 @@ def test_complete_publication_sample_generates_individuals_panel_and_provenance(
         sample_recipe,
         tmp_path / "figures" / "final" / "PDI-H-COOH",
         repository_root=tmp_path,
+        include_diagnostics=True,
     )
     assert set(outputs) == {"Survey", "C1s", "N1s", "O1s", "Cl2p", "panel"}
     assert all(path.is_file() for region_paths in outputs.values() for path in region_paths.values())
     assert not list((tmp_path / "figures").rglob("*.svg"))
     assert set(provenance["source_reviewed_bundles"]) == {"Survey", "C1s", "N1s", "O1s", "Cl2p"}
     assert provenance["energy_offset_eV"] == pytest.approx(0.4238)
+    assert provenance["diagnostics"]["publication_blocked"] is False
+    assert provenance["diagnostics"]["regions"]["Survey"]["included"] is False
+    for region in ("C1s", "N1s", "O1s", "Cl2p"):
+        assert outputs[region]["diagnostics_json"].is_file()
+        assert outputs[region]["diagnostics_markdown"].is_file()
+        assert provenance["diagnostics"]["regions"][region]["summary"]["chemical_correctness_assessed"] is False
 
 
 @pytest.mark.parametrize(

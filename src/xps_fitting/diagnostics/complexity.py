@@ -73,13 +73,14 @@ def diagnose_model_complexity(result: FitResult) -> tuple[dict[str, Any], tuple[
             )
 
     excessive = len(peaks) > PEAK_COUNT_WARNING or points_per_parameter < POINTS_PER_PARAMETER_WARNING
+    small_component_labels = {str(item["component"]) for item in small_components}
     potentially_redundant = sorted(
-        {item["component"] for item in small_components}
+        small_component_labels
         | {
-            component
+            str(component)
             for pair in overlaps
             for component in (pair["first"], pair["second"])
-            if component in {item["component"] for item in small_components}
+            if str(component) in small_component_labels
         }
     )
     metrics: dict[str, Any] = {

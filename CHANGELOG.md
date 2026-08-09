@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Added immutable, provenance-linked JSON and Markdown diagnostic reports covering
+  residual structure, parameter bounds and uncertainty, correlations, multistart
+  stability, component overlap, redundancy, and model complexity.
+- Added `xps-fit diagnose` and optional non-blocking diagnostic report generation for
+  single-region and sample publication workflows.
+- Added clean, misspecified, correlated, boundary, overlap, persistence, CLI, and
+  publication-integration regression coverage for diagnostics.
+
 ## [0.3.0] - 2026-07-21
 
 - Added durable experimental candidate bundles with source/configuration hashes,
