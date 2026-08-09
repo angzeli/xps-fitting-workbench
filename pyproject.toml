@@ -41,6 +41,9 @@ link-mode = "copy"
 addopts = "-ra"
 testpaths = ["tests"]
 pythonpath = ["src", "."]
+markers = [
+  "real_benchmark: end-to-end regression tests using anonymized measured XPS spectra",
+]
 filterwarnings = [
   "ignore:The py23 module has been deprecated.*:DeprecationWarning:fontTools\\.misc\\.py23",
 ]
