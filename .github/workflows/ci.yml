@@ -62,6 +62,7 @@ jobs:
           MPLBACKEND: Agg
           MPLCONFIGDIR: ${{ runner.temp }}/matplotlib
       - run: python -m build
+      - run: twine check dist/*
       - name: Import the built wheel in a clean environment
         run: |
           python -m venv "${RUNNER_TEMP}/wheel-venv"
