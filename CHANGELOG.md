@@ -2,16 +2,53 @@
 
 ## Unreleased
 
-- Added immutable, provenance-linked JSON and Markdown diagnostic reports covering
-  residual structure, parameter bounds and uncertainty, correlations, multistart
+## [1.0.0rc1] - 2026-08-09
+
+### Scientific fitting
+
+- Supports chemically constrained, analyst-defined hypotheses with staged,
+  deterministic optimisation.
+- Provides Gaussian, Lorentzian, pseudo-Voigt, asymmetric Gaussian, and
+  Doniach–Šunjić peak models.
+- Provides linear, Shirley, and Tougaard backgrounds with linked constraints,
+  spin–orbit doublets, and simultaneous global fitting of related spectra.
+
+### Diagnostics
+
+- Adds immutable, provenance-linked JSON and Markdown reports for residual
+  structure, parameter boundaries and uncertainty, correlations, multistart
   stability, component overlap, redundancy, and model complexity.
-- Added `xps-fit diagnose` and optional non-blocking diagnostic report generation for
-  single-region and sample publication workflows.
-- Added clean, misspecified, correlated, boundary, overlap, persistence, CLI, and
-  publication-integration regression coverage for diagnostics.
-- Added a compact anonymized measured C 1s benchmark with documented provenance,
-  range-based numerical expectations, and full fit-bundle/publication-plot coverage.
-- Added a dedicated deterministic real-spectrum benchmark job to GitHub Actions.
+- Adds `xps-fit diagnose` and optional non-blocking diagnostics in publication
+  workflows while keeping numerical warnings separate from chemical acceptance.
+
+### Reproducibility and lifecycle
+
+- Records source and configuration hashes, immutable review and calibration
+  lineage, publication-integrity decisions, and provenance sidecars.
+- Prevents publication from synthetic, unreviewed, malformed, or
+  provenance-incomplete results without rewriting prior research artifacts.
+
+### Validation
+
+- Adds a compact anonymized measured C 1s workflow benchmark with range-based
+  expectations and fit-artifact, validation, and publication-plot coverage.
+- Covers adversarial provenance, legacy numerical equivalence, global-fit stress,
+  advanced-model recovery, and clean installed-wheel workflows.
+
+### Usability
+
+- Adds standalone `xps-fit init`, project discovery, and `xps-fit doctor` workflows.
+- Adds public package metadata, MIT licensing, citation metadata, contribution
+  guidance, and distribution validation.
+
+### RC limitations
+
+- The software optimises analyst-defined hypotheses; it does not discover chemical
+  assignments.
+- Statistical fit quality does not establish chemical correctness, and real
+  experimental interpretations still require expert human review.
+- The measured-spectrum benchmark validates software workflow behaviour, not
+  universal chemical accuracy.
 
 ## [0.3.0] - 2026-07-21
 

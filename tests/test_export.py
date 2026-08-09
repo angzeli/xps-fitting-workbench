@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from xps_fitting import __version__
 from xps_fitting.configuration import FitConfig, PeakConfig
 from xps_fitting.export import export_result, load_fit_bundle, save_fit_bundle
 from xps_fitting.lineshapes import gaussian
@@ -38,7 +39,7 @@ def test_export_bundle_and_curve_consistency(tmp_path) -> None:
     assert result.metadata["source_file"] == "raw/C1s Scan.VGD"
     assert result.metadata["sample_name"] == "PDI-H-COOH"
     assert result.metadata["region"] == "C 1s"
-    assert result.software_versions["xps_fitting"] == "0.3.0"
+    assert result.software_versions["xps_fitting"] == __version__
     with pytest.raises(FileExistsError, match="pass overwrite=True"):
         export_result(result, tmp_path)
 

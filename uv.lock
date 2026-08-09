@@ -2364,7 +2364,7 @@ wheels = [
 
 [[package]]
 name = "xps-fitting-workbench"
-version = "0.3.0"
+version = "1.0.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "lmfit" },

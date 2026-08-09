@@ -36,9 +36,9 @@ in [the workflow](docs/scientific_workflow.md),
 [standalone-project guide](docs/standalone_projects.md), and
 [backup guide](docs/artifacts_and_backups.md).
 
-The package version is 0.3.0. `xps_fitting.__version__`, built package metadata,
-and the version recorded in new `FitResult.software_versions` all derive from the
-single source in `src/xps_fitting/_version.py`.
+The package version is 1.0.0rc1. Runtime and artifact version metadata use
+`src/xps_fitting/_version.py`; a release-consistency test keeps that value aligned
+with the build and citation metadata.
 
 All eight retained examples now expose `main()`, run headlessly and independently,
 identify synthetic versus tracked experimental input, and default to the ignored
