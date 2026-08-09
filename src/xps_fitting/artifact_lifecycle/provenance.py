@@ -39,10 +39,6 @@ def resolve_recorded_path(
 ) -> Path | None:
     """Return the first existing path using the caller-defined root order."""
     recorded = Path(value)
-    candidates = (
-        (recorded,)
-        if recorded.is_absolute()
-        else tuple(Path(root) / recorded for root in relative_roots)
-    )
+    candidates = (recorded,) if recorded.is_absolute() else tuple(Path(root) / recorded for root in relative_roots)
     predicate = Path.is_file if require_file else Path.exists
     return next((candidate.resolve() for candidate in candidates if predicate(candidate)), None)

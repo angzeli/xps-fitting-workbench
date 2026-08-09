@@ -170,9 +170,7 @@ def test_annotation_public_surface_and_validation_are_stable() -> None:
 def test_cli_command_surface_remains_stable() -> None:
     assert callable(main)
     parser = _build_parser()
-    subparsers = next(
-        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
-    )
+    subparsers = next(action for action in parser._actions if isinstance(action, argparse._SubParsersAction))
     assert set(subparsers.choices) == {
         "init",
         "plot",

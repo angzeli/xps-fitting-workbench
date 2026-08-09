@@ -562,7 +562,9 @@ use acceptable ranges rather than exact floating-point equality. See
 
 Contributions should add no private/raw data or generated galleries, preserve the
 `FitResult` contract, include no-mutation tests for renderers, and update recipes and
-documentation with behavior changes.
+documentation with behavior changes. Maintainers should follow the
+[internal architecture guide](docs/internal_architecture.md) when extending artifact,
+calibration, CLI, or annotation workflows.
 
 ## Roadmap and limitations
 
