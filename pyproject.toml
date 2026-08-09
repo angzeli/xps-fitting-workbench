@@ -64,6 +64,7 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "xps_fitting"
+source-include = ["CITATION.cff", "CONTRIBUTING.md"]
 
 [tool.uv]
 link-mode = "copy"
