@@ -18,6 +18,13 @@ from .calibration_workflow import calibrate_reviewed_sample, prepare_sample_cali
 from .cleanup import clean_generated
 from .diagnostics import build_diagnostic_report, save_diagnostic_report
 from .export import load_fit_bundle
+from .global_configuration import (
+    fit_global_configuration,
+    load_global_config,
+    load_global_fit_inputs,
+    resolve_global_parameter_names,
+)
+from .global_result import save_global_fit_result
 from .io_vgd import read_vgd
 from .naming import make_output_name, result_output_name, validate_output_stem
 from .plotting.configuration import load_plot_config
@@ -518,6 +525,50 @@ def _run_diagnose(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_global_fit(args: argparse.Namespace) -> int:
+    """Validate, execute, and persist one simultaneous multi-spectrum fit."""
+    model_path = Path(args.global_model).resolve()
+    config = load_global_config(model_path)
+    output = (
+        Path(args.output).resolve()
+        if args.output
+        else model_path.with_name(f"{validate_output_stem(model_path.stem)}.global-fit.json")
+    )
+    if output.exists() and not args.overwrite:
+        raise FileExistsError(f"global fit output already exists: {output}; pass --overwrite to replace it")
+    if args.dry_run:
+        spectra, configurations = load_global_fit_inputs(config)
+        shared, local = resolve_global_parameter_names(config, configurations)
+        _json_output(
+            {
+                "model": config.name,
+                "spectra": list(spectra),
+                "shared_parameters": list(shared),
+                "local_parameters": {key: list(value) for key, value in local.items()},
+                "output": output,
+                "optimizer_ran": False,
+                "files_written": False,
+            }
+        )
+        return 0
+
+    result = fit_global_configuration(config)
+    save_global_fit_result(result, output, overwrite=args.overwrite)
+    _json_output(
+        {
+            "model": config.name,
+            "global_fit_result": output,
+            "spectra": list(result.spectrum_hashes),
+            "shared_parameters": result.shared_parameters,
+            "local_parameters": result.local_parameters,
+            "success": result.convergence.get("success", False),
+            "fit_statistics": result.fit_statistics,
+            "warnings": result.warnings,
+        }
+    )
+    return 0
+
+
 def _run_validate_sample(args: argparse.Namespace) -> int:
     """Validate the active artifacts linked from one sample manifest."""
     result = validate_sample(
@@ -685,6 +736,16 @@ def _build_parser() -> argparse.ArgumentParser:
     fit_sample_parser.add_argument("--overwrite-candidates", action="store_true")
     fit_sample_parser.add_argument("--overwrite-figures", action="store_true")
 
+    global_fit_parser = subparsers.add_parser(
+        "global-fit", help="simultaneously fit related spectra with shared parameters"
+    )
+    global_fit_parser.add_argument("global_model", help="global model JSON configuration")
+    global_fit_parser.add_argument("--output", help="global result JSON path")
+    global_fit_parser.add_argument("--overwrite", action="store_true")
+    global_fit_parser.add_argument(
+        "--dry-run", action="store_true", help="validate spectra, models, and parameter selectors without fitting"
+    )
+
     review_parser = subparsers.add_parser("review-region", help="approve one persisted candidate explicitly")
     review_parser.add_argument("--sample", required=True)
     review_parser.add_argument("--region", required=True)
@@ -784,6 +845,7 @@ _COMMAND_HANDLERS: dict[str, CommandHandler] = {
     "doctor": _run_doctor,
     "fit-region": _run_fit_region,
     "fit-sample": _run_fit_sample,
+    "global-fit": _run_global_fit,
     "review-region": _run_review,
     "review-spectrum": _run_review_spectrum,
     "calibrate-sample": _run_calibrate,
