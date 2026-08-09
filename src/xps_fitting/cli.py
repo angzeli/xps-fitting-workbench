@@ -30,7 +30,7 @@ from .naming import make_output_name, result_output_name, validate_output_stem
 from .plotting.configuration import load_plot_config
 from .plotting.io import load_curve_result
 from .plotting.recipes import plot_from_config, plot_series_from_config
-from .project import discover_project, initialise_project
+from .project import ProjectConfig, discover_project, initialise_project
 from .project_workflow import (
     discover_fit_configs,
     ensure_sample_manifest,
@@ -67,10 +67,21 @@ def _json_output(value: Any) -> None:
     print(json.dumps(value, indent=2, default=str))
 
 
-def _repository(args: argparse.Namespace) -> Path:
+def _project(args: argparse.Namespace) -> ProjectConfig:
     """Resolve the project option through ``project.yaml`` discovery."""
     start = getattr(args, "project", None) or getattr(args, "repository", None) or "."
-    return discover_project(start).root
+    return discover_project(start)
+
+
+def _repository(args: argparse.Namespace) -> Path:
+    """Return the active project root for legacy workflow interfaces."""
+    return _project(args).root
+
+
+def _project_path(project: ProjectConfig, value: str | Path) -> Path:
+    """Resolve a CLI path relative to the active project when needed."""
+    supplied = Path(value)
+    return supplied.resolve() if supplied.is_absolute() else (project.root / supplied).resolve()
 
 
 def _run_init(args: argparse.Namespace) -> int:
@@ -82,9 +93,12 @@ def _run_init(args: argparse.Namespace) -> int:
 
 def _run_stored_plot(args: argparse.Namespace) -> int:
     """Render one stored result or an ordered multipanel comparison."""
-    config = load_plot_config(args.recipe)
+    project = _project(args)
+    config = load_plot_config(_project_path(project, args.recipe))
     metadata = _metadata_sources(args.metadata, len(args.sources))
-    results = [load_curve_result(source, details) for source, details in zip(args.sources, metadata)]
+    sources = [_project_path(project, source) for source in args.sources]
+    metadata_paths = [None if value is None else _project_path(project, value) for value in metadata]
+    results = [load_curve_result(source, details) for source, details in zip(sources, metadata_paths)]
     if args.sample_label and len(args.sample_label) != len(results):
         raise ValueError("repeat --sample-label once for each input source")
     if args.output_name:
@@ -100,15 +114,16 @@ def _run_stored_plot(args: argparse.Namespace) -> int:
                 plot_type="multipanel",
             )
             config = replace(config, output_filename=generated)
+    output_directory = _project_path(project, args.output_dir) if args.output_dir else project.plots
     if len(results) == 1:
         figure, _, paths = plot_from_config(
-            results[0], config, args.output_dir, overwrite=args.overwrite, dry_run=args.dry_run
+            results[0], config, output_directory, overwrite=args.overwrite, dry_run=args.dry_run
         )
     else:
         figure, _, paths = plot_series_from_config(
             results,
             config,
-            args.output_dir,
+            output_directory,
             sample_labels=args.sample_label,
             overwrite=args.overwrite,
             dry_run=args.dry_run,
@@ -122,7 +137,7 @@ def _run_stored_plot(args: argparse.Namespace) -> int:
 
 
 def _run_inspect(args: argparse.Namespace) -> int:
-    """Print the repository-aware state of one sample."""
+    """Print the project-aware state of one sample."""
     _json_output(inspect_sample(_repository(args), args.sample))
     return 0
 
@@ -199,7 +214,8 @@ def _candidate_paths(root: Path, sample: str, region: str) -> list[Path]:
     """Return persisted candidate bundles in deterministic filename order."""
     from .artifacts import canonical_region
 
-    return sorted((root / "artifacts" / "candidates" / sample / canonical_region(region)).glob("*.bundle"))
+    project = discover_project(root)
+    return sorted((project.artifacts / "candidates" / sample / canonical_region(region)).glob("*.bundle"))
 
 
 def _yes(prompt: str) -> bool:
@@ -238,7 +254,7 @@ def _run_review(args: argparse.Namespace) -> int:
             print(f"- {reminder}")
     for summary in summaries:
         stem = str(summary["model"]).casefold()
-        figure_root = root / "figures" / "diagnostic" / args.sample / region
+        figure_root = discover_project(root).plots / "diagnostic" / args.sample / region
         summary["diagnostic_figures"] = [
             str(path) for path in (figure_root / f"{stem}.png", figure_root / f"{stem}.pdf") if path.is_file()
         ]
@@ -283,7 +299,7 @@ def _run_review(args: argparse.Namespace) -> int:
         reviewer = args.reviewer or input("Reviewer name: ").strip()
         rejection = reject_all_candidates(
             tuple(candidates),
-            root / "artifacts" / "reviewed",
+            discover_project(root).artifacts / "reviewed",
             reviewer=reviewer,
             notes=tuple(args.note or ()),
             repository_root=root,
@@ -312,7 +328,7 @@ def _run_review(args: argparse.Namespace) -> int:
     warnings = checks or _yes("Warnings inspected and acknowledged?")
     promotion = review_candidate(
         selected,
-        root / "artifacts" / "reviewed",
+        discover_project(root).artifacts / "reviewed",
         decision="accepted",
         reviewer=reviewer,
         notes=tuple(args.note or ()),
@@ -366,7 +382,7 @@ def _run_review_spectrum(args: argparse.Namespace) -> int:
     reviewer = args.reviewer or input("Reviewer name: ").strip()
     promotion = review_spectrum(
         reviewed_spectrum,
-        root / "artifacts" / "reviewed",
+        discover_project(root).artifacts / "reviewed",
         source_path=sources[region],
         reviewer=reviewer,
         notes=tuple(args.note or ()),
@@ -432,12 +448,13 @@ def _run_calibrate(args: argparse.Namespace) -> int:
 
 def _run_plot_region(args: argparse.Namespace) -> int:
     """Render one calibrated, reviewed region with provenance disclosure."""
-    root = _repository(args)
+    project = _project(args)
+    root = project.root
     figure, _, paths, provenance = plot_publication_region(
         sample_manifest_path(root, args.sample),
         args.region,
-        args.recipe,
-        args.output_dir or root / "figures" / "final" / args.sample,
+        _project_path(project, args.recipe),
+        _project_path(project, args.output_dir) if args.output_dir else project.plots / "final" / args.sample,
         repository_root=root,
         overwrite=args.overwrite,
         dry_run=args.dry_run,
@@ -454,11 +471,12 @@ def _run_plot_region(args: argparse.Namespace) -> int:
 
 def _run_plot_sample(args: argparse.Namespace) -> int:
     """Render every calibrated region and the configured sample panel."""
-    root = _repository(args)
+    project = _project(args)
+    root = project.root
     outputs, provenance = plot_publication_sample(
         sample_manifest_path(root, args.sample),
-        args.recipe,
-        args.output_dir or root / "figures" / "final" / args.sample,
+        _project_path(project, args.recipe),
+        _project_path(project, args.output_dir) if args.output_dir else project.plots / "final" / args.sample,
         repository_root=root,
         overwrite=args.overwrite,
         dry_run=args.dry_run,
@@ -478,21 +496,22 @@ def _run_plot_sample(args: argparse.Namespace) -> int:
 
 def _run_validate_bundle(args: argparse.Namespace) -> int:
     """Validate one fit or spectrum bundle and print its report."""
-    path = Path(args.path)
+    project = _project(args)
+    path = _project_path(project, args.path)
     manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
     report: Any
     if manifest.get("format") == "xps-fitting-workbench-fit-bundle":
         report = validate_fit_bundle(
             path,
             require_calibrated=args.require_calibrated,
-            repository_root=_repository(args),
+            repository_root=project.root,
         )
         print(report.format_text())
     else:
         report = validate_spectrum_bundle(
             path,
             require_calibrated=args.require_calibrated,
-            repository_root=_repository(args),
+            repository_root=project.root,
         )
         _json_output(report.__dict__)
     return 0 if report.publication_eligible else 1
@@ -500,13 +519,16 @@ def _run_validate_bundle(args: argparse.Namespace) -> int:
 
 def _run_diagnose(args: argparse.Namespace) -> int:
     """Generate JSON and Markdown diagnostics for one intact fit bundle."""
-    bundle = Path(args.fit_bundle).resolve()
-    validation = validate_fit_bundle(bundle, repository_root=_repository(args))
+    project = _project(args)
+    bundle = _project_path(project, args.fit_bundle)
+    validation = validate_fit_bundle(bundle, repository_root=project.root)
     if validation.errors:
         raise ValueError("fit bundle failed integrity or provenance validation:\n" + "\n".join(validation.errors))
     result = load_fit_bundle(bundle)
     report = build_diagnostic_report(result, source_bundle=bundle)
-    output_directory = Path(args.output_dir).resolve() if args.output_dir else bundle.parent
+    output_directory = (
+        _project_path(project, args.output_dir) if args.output_dir else project.reports / "diagnostics"
+    )
     stem = (
         validate_output_stem(args.output_name)
         if args.output_name
@@ -535,12 +557,13 @@ def _run_diagnose(args: argparse.Namespace) -> int:
 
 def _run_global_fit(args: argparse.Namespace) -> int:
     """Validate, execute, and persist one simultaneous multi-spectrum fit."""
-    model_path = Path(args.global_model).resolve()
+    project = _project(args)
+    model_path = _project_path(project, args.global_model)
     config = load_global_config(model_path)
     output = (
-        Path(args.output).resolve()
+        _project_path(project, args.output)
         if args.output
-        else model_path.with_name(f"{validate_output_stem(model_path.stem)}.global-fit.json")
+        else project.reports / f"{validate_output_stem(model_path.stem)}.global-fit.json"
     )
     if output.exists() and not args.overwrite:
         raise FileExistsError(f"global fit output already exists: {output}; pass --overwrite to replace it")
@@ -601,8 +624,9 @@ def _run_cleanup(args: argparse.Namespace) -> int:
 def _run_wizard(args: argparse.Namespace) -> int:
     """Guide fitting, review, calibration, plotting, and final validation."""
     # Sample selection precedes every workflow that can write repository state.
-    root = _repository(args)
-    samples = sorted(path.name for path in (root / "data" / "raw").iterdir() if path.is_dir())
+    project = _project(args)
+    root = project.root
+    samples = sorted(path.name for path in project.data_raw.iterdir() if path.is_dir())
     print("Available samples:")
     for index, sample in enumerate(samples, 1):
         print(f"[{index}] {sample}")
@@ -618,7 +642,7 @@ def _run_wizard(args: argparse.Namespace) -> int:
     if not _candidate_paths(root, sample, "C1s") and _yes("Fit the configured candidate models now?"):
         _run_fit_sample(
             argparse.Namespace(
-                repository=str(root),
+                project=str(root),
                 sample=sample,
                 overwrite_candidates=False,
                 overwrite_figures=False,
@@ -630,7 +654,7 @@ def _run_wizard(args: argparse.Namespace) -> int:
             if _yes(f"Review persisted {region} candidates now?"):
                 _run_review(
                     argparse.Namespace(
-                        repository=str(root),
+                        project=str(root),
                         sample=sample,
                         region=region,
                         candidate=None,
@@ -645,7 +669,7 @@ def _run_wizard(args: argparse.Namespace) -> int:
     if "Survey" not in manifest.reviewed_uncalibrated and _yes("Review the raw Survey acquisition now?"):
         _run_review_spectrum(
             argparse.Namespace(
-                repository=str(root),
+                project=str(root),
                 sample=sample,
                 region="Survey",
                 reviewer=None,
@@ -668,7 +692,7 @@ def _run_wizard(args: argparse.Namespace) -> int:
         label = input("Reference component display label: ").strip()
         _run_calibrate(
             argparse.Namespace(
-                repository=str(root),
+                project=str(root),
                 sample=sample,
                 reference_region="C1s",
                 reference_component=component,
@@ -684,10 +708,10 @@ def _run_wizard(args: argparse.Namespace) -> int:
     if manifest.calibration_status == "calibrated" and _yes("Generate the final C 1s PNG and PDF now?"):
         _run_plot_region(
             argparse.Namespace(
-                repository=str(root),
+                project=str(root),
                 sample=sample,
                 region="C1s",
-                recipe=str(root / "configs" / "plots" / "c1s_publication.json"),
+                recipe=str(project.configs / "plots" / "c1s_publication.json"),
                 output_dir=None,
                 overwrite=False,
                 dry_run=False,
@@ -695,7 +719,7 @@ def _run_wizard(args: argparse.Namespace) -> int:
         )
     validation = validate_sample(root, sample, require_calibrated=manifest.calibration_status == "calibrated")
     _json_output(validation)
-    print("Back up data/raw, artifacts/reviewed, and configs. Figures can be regenerated.")
+    print("Back up data/raw, artifacts/reviewed, and configs. Plots can be regenerated.")
     return 0
 
 
@@ -724,7 +748,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--metadata", action="append", help="metadata JSON paired with a CSV/XLSX source; repeat in source order"
     )
     plot_parser.add_argument("--recipe", required=True, help="validated plotting recipe JSON")
-    plot_parser.add_argument("--output-dir", default=".", help="directory for created PNG/PDF figures")
+    plot_parser.add_argument("--output-dir", help="output directory (default: configured plots directory)")
     plot_parser.add_argument("--output-name", help="filesystem-safe output stem overriding the recipe")
     plot_parser.add_argument("--sample-label", action="append", help="panel label; repeat in source order")
     plot_parser.add_argument("--overwrite", action="store_true", help="replace an existing output with the same name")

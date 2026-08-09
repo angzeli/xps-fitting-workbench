@@ -66,7 +66,9 @@ def _resolve_project_directory(root: Path, key: str, value: str) -> Path:
     if relative.is_absolute():
         raise ValueError(f"{PROJECT_FILENAME} {key} must be relative to the project")
     resolved = (root / relative).resolve()
-    if resolved != root and root not in resolved.parents:
+    if resolved == root:
+        raise ValueError(f"{PROJECT_FILENAME} {key} must name a project subdirectory")
+    if root not in resolved.parents:
         raise ValueError(f"{PROJECT_FILENAME} {key} escapes the project directory")
     return resolved
 
@@ -94,6 +96,8 @@ def load_project(path: str | Path) -> ProjectConfig:
 
     root = configuration_file.parent
     directories = {key: _resolve_project_directory(root, key, values[key]) for key in _PATH_KEYS}
+    if len(set(directories.values())) != len(directories):
+        raise ValueError(f"{PROJECT_FILENAME} directory paths must be distinct")
     return ProjectConfig(
         root=root,
         name=values["name"],

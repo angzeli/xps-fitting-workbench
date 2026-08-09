@@ -309,7 +309,7 @@ def _resolve_source(path: str, bundle: Path, repository_root: str | Path | None)
     roots = []
     if repository_root is not None:
         roots.append(Path(repository_root))
-    roots.extend(parent for parent in bundle.resolve().parents if (parent / "pyproject.toml").is_file())
+    roots.extend(parent for parent in bundle.resolve().parents if (parent / "project.yaml").is_file())
     roots.append(bundle.parent)
     for root in roots:
         candidate = (root / source).resolve()

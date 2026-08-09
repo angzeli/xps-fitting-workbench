@@ -131,7 +131,7 @@ def _repository_root(anchor: Path, explicit: str | Path | None) -> Path | None:
     if explicit is not None:
         return Path(explicit).resolve()
     for parent in (anchor.resolve(), *anchor.resolve().parents):
-        if (parent / "pyproject.toml").is_file():
+        if (parent / "project.yaml").is_file():
             return parent
     return None
 

@@ -5,21 +5,21 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-GENERATED_DIRECTORIES = (Path("outputs"), Path("figures") / "diagnostic")
-PROTECTED_DIRECTORIES = (Path("data") / "raw", Path("artifacts") / "reviewed")
+from .project import discover_project
 
 
 def generated_cleanup_plan(repository_root: str | Path) -> tuple[Path, ...]:
     """List files beneath explicit generated roots after path-safety checks.
 
-    Symlinked targets, paths outside the repository, and protected raw/reviewed
+    Symlinked targets, paths outside the project, and protected raw/reviewed
     trees are rejected before any file list is returned.
     """
-    root = Path(repository_root).resolve()
-    protected = tuple((root / path).resolve() for path in PROTECTED_DIRECTORIES)
+    project = discover_project(repository_root)
+    root = project.root
+    protected = (project.data_raw.resolve(), (project.artifacts / "reviewed").resolve())
     files: list[Path] = []
-    for relative in GENERATED_DIRECTORIES:
-        target = root / relative
+    targets = (project.plots / "diagnostic",)
+    for target in targets:
         if target.is_symlink():
             raise ValueError(f"refusing to clean a symlinked generated directory: {target}")
         resolved = target.resolve()
@@ -32,12 +32,11 @@ def generated_cleanup_plan(repository_root: str | Path) -> tuple[Path, ...]:
 
 def clean_generated(repository_root: str | Path, *, dry_run: bool = True) -> tuple[Path, ...]:
     """Delete only allowlisted roots, or return the identical plan in dry-run mode."""
-    root = Path(repository_root).resolve()
-    files = generated_cleanup_plan(root)
+    project = discover_project(repository_root)
+    files = generated_cleanup_plan(project.root)
     if dry_run:
         return files
-    for relative in GENERATED_DIRECTORIES:
-        target = root / relative
+    for target in (project.plots / "diagnostic",):
         if target.is_dir() and not target.is_symlink():
             shutil.rmtree(target)
     return files

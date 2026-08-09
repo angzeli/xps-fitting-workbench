@@ -1,4 +1,4 @@
-"""Repository-aware discovery, fitting, persistence, and validation workflows."""
+"""Project-aware discovery, fitting, persistence, and validation workflows."""
 
 from __future__ import annotations
 
@@ -31,19 +31,18 @@ def find_repository_root(start: str | Path = ".") -> Path:
 
 
 def sample_raw_directory(root: str | Path, sample: str) -> Path:
-    """Return the repository path reserved for one sample's raw inputs."""
-    repository = Path(root).resolve()
-    return repository / "data" / "raw" / sample
+    """Return the configured path reserved for one sample's raw inputs."""
+    return discover_project(root).data_raw / sample
 
 
 def sample_manifest_path(root: str | Path, sample: str) -> Path:
     """Return the canonical reviewed-artifact manifest path for a sample."""
-    return Path(root).resolve() / "artifacts" / "reviewed" / sample / "sample_manifest.json"
+    return discover_project(root).artifacts / "reviewed" / sample / "sample_manifest.json"
 
 
 def ensure_sample_manifest(root: str | Path, sample: str) -> SampleManifest:
     """Load a sample manifest or hash current raw VGD files to create one."""
-    repository = Path(root).resolve()
+    repository = discover_project(root).root
     path = sample_manifest_path(repository, sample)
     if path.is_file():
         return load_sample_manifest(path)
@@ -57,7 +56,8 @@ def ensure_sample_manifest(root: str | Path, sample: str) -> SampleManifest:
 
 def inspect_sample(root: str | Path, sample: str) -> dict[str, Any]:
     """Summarise raw regions, hashes, energy bounds, and artifact state."""
-    repository = Path(root).resolve()
+    project = discover_project(root)
+    repository = project.root
     raw_directory = sample_raw_directory(repository, sample)
     regions = discover_raw_regions(raw_directory)
     raw: dict[str, Any] = {}
@@ -73,7 +73,7 @@ def inspect_sample(root: str | Path, sample: str) -> dict[str, Any]:
         }
     manifest_path = sample_manifest_path(repository, sample)
     manifest = load_sample_manifest(manifest_path) if manifest_path.is_file() else None
-    candidates = repository / "artifacts" / "candidates" / sample
+    candidates = project.artifacts / "candidates" / sample
     return {
         "sample": sample,
         "raw_directory": str(raw_directory),
@@ -89,10 +89,10 @@ def inspect_sample(root: str | Path, sample: str) -> dict[str, Any]:
 
 def discover_fit_configs(root: str | Path, sample: str, region: str) -> tuple[Path, ...]:
     """Find sample/region fit configurations in deterministic directory order."""
-    repository = Path(root).resolve()
+    project = discover_project(root)
     sample_key = "_".join(part.casefold() for part in sample.split("-"))
     region_key = canonical_region(region).casefold()
-    directories = (repository / "configs" / "fits", repository / "configs")
+    directories = (project.configs / "fits", project.configs)
     matches: list[Path] = []
     for directory in directories:
         if directory.is_dir():
@@ -117,12 +117,17 @@ def fit_region_candidates(
     order, persist every candidate before plotting, and report review as a required
     scientific gate rather than inferring publication readiness from fit quality.
     """
-    repository = Path(root).resolve()
+    project = discover_project(root)
+    repository = project.root
     canonical = canonical_region(region)
     sources = discover_raw_regions(sample_raw_directory(repository, sample))
     if canonical not in sources:
         raise FileNotFoundError(f"raw {canonical} VGD file is unavailable for {sample}")
-    selected = tuple(Path(path) for path in configuration_paths) or discover_fit_configs(repository, sample, canonical)
+    requested = tuple(Path(value) for value in configuration_paths)
+    selected = (
+        tuple(path if path.is_absolute() else repository / path for path in requested)
+        or discover_fit_configs(repository, sample, canonical)
+    )
     if not selected:
         raise FileNotFoundError(f"no candidate fit configurations found for {sample} {canonical}")
     configurations = [load_config(path) for path in selected]
@@ -165,7 +170,7 @@ def fit_region_candidates(
         sample=sample,
         region=canonical,
         source_path=sources[canonical],
-        artifacts_root=repository / "artifacts" / "candidates",
+        artifacts_root=project.artifacts / "candidates",
         repository_root=repository,
         overwrite=overwrite_candidates,
     )
@@ -180,7 +185,7 @@ def fit_region_candidates(
         validations[model] = report.to_dict()
         summaries[model] = candidate_review_summary(bundle)
     # Render diagnostics only after every persisted candidate passes integrity checks.
-    diagnostic_directory = repository / "figures" / "diagnostic" / sample / canonical
+    diagnostic_directory = project.plots / "diagnostic" / sample / canonical
     figures: dict[str, list[str]] = {}
     for model, result in results.items():
         annotation_offsets = (
@@ -257,7 +262,7 @@ def validate_sample(root: str | Path, sample: str, *, require_calibrated: bool =
     Publication readiness requires calibrated active artifacts with no validation
     errors or unmet gates.
     """
-    repository = Path(root).resolve()
+    repository = discover_project(root).root
     path = sample_manifest_path(repository, sample)
     manifest = load_sample_manifest(path)
     errors: list[str] = []
@@ -310,10 +315,10 @@ def validate_sample(root: str | Path, sample: str, *, require_calibrated: bool =
     next_commands = []
     for region in missing_reviewed:
         command = "review-spectrum" if region == "Survey" else "review-region"
-        next_commands.append(f"uv run xps-fit {command} --sample {sample} --region {region}")
+        next_commands.append(f"xps-fit {command} --sample {sample} --region {region}")
     if calibration_ready and manifest.calibration_status != "calibrated":
         next_commands.append(
-            "uv run xps-fit calibrate-sample "
+            "xps-fit calibrate-sample "
             f"--sample {sample} --reference-region C1s "
             "--reference-component aromatic_C-C_C=C --target-energy 284.8"
         )
