@@ -242,6 +242,57 @@ def test_incomplete_sample_requires_an_explicit_override_and_calibration_is_immu
         )
 
 
+def test_calibration_record_and_curve_tampering_fail_loudly(tmp_path) -> None:
+    record_root = tmp_path / "record-case"
+    record_manifest, _ = _sample(record_root, complete=False)
+    record_outcome = calibrate_reviewed_sample(
+        record_manifest,
+        reference_region="C1s",
+        reference_component="aromatic_cc",
+        reference_component_label="Aromatic C=C/C-C",
+        reviewer="Reviewer",
+        scientific_rationale="Tamper-detection regression fixture.",
+        allow_incomplete=True,
+        confirmed=True,
+        repository_root=record_root,
+    )
+    record_data = json.loads(record_outcome.calibration_record.read_text(encoding="utf-8"))
+    record_data["energy_offset_eV"] += 0.1
+    record_outcome.calibration_record.write_text(
+        json.dumps(record_data, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    record_report = validate_fit_bundle(
+        record_outcome.calibrated_bundles["C1s"],
+        require_calibrated=True,
+        repository_root=record_root,
+    )
+    assert "calibration record SHA-256 does not match the artifact lineage" in record_report.errors
+    with pytest.raises(ValueError, match="not publication eligible"):
+        load_publication_region(record_manifest, "C1s", repository_root=record_root)
+
+    curve_root = tmp_path / "curve-case"
+    curve_manifest, _ = _sample(curve_root, complete=False)
+    curve_outcome = calibrate_reviewed_sample(
+        curve_manifest,
+        reference_region="C1s",
+        reference_component="aromatic_cc",
+        reference_component_label="Aromatic C=C/C-C",
+        reviewer="Reviewer",
+        scientific_rationale="Tamper-detection regression fixture.",
+        allow_incomplete=True,
+        confirmed=True,
+        repository_root=curve_root,
+    )
+    with (curve_outcome.calibrated_bundles["C1s"] / "curves.csv").open(
+        "a",
+        encoding="utf-8",
+    ) as stream:
+        stream.write("\n")
+    with pytest.raises(ValueError, match="member hash mismatch"):
+        load_publication_region(curve_manifest, "C1s", repository_root=curve_root)
+
+
 def test_complete_publication_sample_generates_individuals_panel_and_provenance(tmp_path, monkeypatch) -> None:
     manifest_path, _ = _sample(tmp_path)
     calibrate_reviewed_sample(
