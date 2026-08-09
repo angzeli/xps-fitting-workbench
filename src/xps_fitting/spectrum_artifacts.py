@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from ._version import __version__
+from .artifact_lifecycle.provenance import resolve_recorded_file
 from .artifacts import ArtifactDescriptor, classify_origin, portable_path, utc_now
 from .integrity import sha256_file, sha256_json
 from .naming import safe_slug
@@ -186,13 +187,11 @@ def load_spectrum_bundle(directory: str | Path) -> Spectrum:
 
 def _resolve_recorded_file(value: str, bundle: Path, repository_root: str | Path | None) -> Path | None:
     """Resolve a recorded lineage file without altering the stored path value."""
-    recorded = Path(value)
-    candidates = [recorded] if recorded.is_absolute() else []
-    if repository_root is not None and not recorded.is_absolute():
-        candidates.append(Path(repository_root) / recorded)
-    if not recorded.is_absolute():
-        candidates.extend(parent / recorded for parent in bundle.resolve().parents)
-    return next((candidate.resolve() for candidate in candidates if candidate.is_file()), None)
+    roots: list[Path] = []
+    if repository_root is not None:
+        roots.append(Path(repository_root))
+    roots.extend(bundle.resolve().parents)
+    return resolve_recorded_file(value, relative_roots=roots)
 
 
 def _canonical_region_name(value: str) -> str:
