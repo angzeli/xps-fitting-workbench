@@ -14,7 +14,7 @@ from .spectrum import Spectrum
 def fit_shared_shapes(
     spectra: list[Spectrum], config: FitConfig, *, shared: tuple[str, ...] = ("fwhm", "fraction")
 ) -> list[FitResult]:
-    """Two-pass fits with consensus FWHM/fraction values fixed in pass two.
+    """Two-pass fits with consensus shape values fixed in pass two.
 
     Pass one fits each spectrum independently. Pass two fixes requested shape
     parameters to their pass-one arithmetic means while areas and centres remain
@@ -22,7 +22,7 @@ def fit_shared_shapes(
     """
     if not spectra:
         raise ValueError("at least one spectrum is required")
-    unsupported = set(shared) - {"fwhm", "fraction"}
+    unsupported = set(shared) - {"fwhm", "fraction", "asymmetry"}
     if unsupported:
         raise ValueError(f"unsupported shared parameter classes: {sorted(unsupported)}")
     # Estimate a consensus from independent fits without mutating caller inputs.

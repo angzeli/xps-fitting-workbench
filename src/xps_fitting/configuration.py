@@ -37,6 +37,9 @@ class PeakConfig:
     fraction_group: str | None = None
     centre_offset_from: tuple[str, float] | None = None
     area_ratio_to: tuple[str, float] | None = None
+    asymmetry: float = 0.0
+    asymmetry_bounds: tuple[float, float] = (0.0, 0.4)
+    asymmetry_justification: str | None = None
 
     def __post_init__(self) -> None:
         """Validate scalar domains and inclusive parameter bounds in declaration order."""
@@ -45,6 +48,7 @@ class PeakConfig:
             ("area", self.area, self.area_bounds),
             ("fwhm", self.fwhm, self.fwhm_bounds),
             ("fraction", self.fraction, self.fraction_bounds),
+            ("asymmetry", self.asymmetry, self.asymmetry_bounds),
         ):
             if len(bounds) != 2 or bounds[0] > bounds[1]:
                 raise ValueError(f"{self.label} {name} bounds are invalid")
@@ -58,8 +62,24 @@ class PeakConfig:
             raise ValueError("area bounds must be non-negative and FWHM bounds positive")
         if self.fraction_bounds[0] < 0 or self.fraction_bounds[1] > 1:
             raise ValueError("fraction bounds must lie within [0, 1]")
-        if self.line_shape not in {"gaussian", "lorentzian", "pseudo_voigt"}:
+        if self.line_shape not in {
+            "asymmetric_gaussian",
+            "doniach_sunjic",
+            "gaussian",
+            "lorentzian",
+            "pseudo_voigt",
+        }:
             raise ValueError(f"unsupported fitting line shape: {self.line_shape}")
+        if self.line_shape == "asymmetric_gaussian" and (
+            self.asymmetry_bounds[0] <= -1 or self.asymmetry_bounds[1] >= 1
+        ):
+            raise ValueError("asymmetric Gaussian bounds must lie strictly within (-1, 1)")
+        if self.line_shape == "doniach_sunjic" and (
+            self.asymmetry_bounds[0] < 0 or self.asymmetry_bounds[1] >= 1
+        ):
+            raise ValueError("Doniach-Sunjic asymmetry bounds must lie in [0, 1)")
+        if self.asymmetry_justification is not None and not isinstance(self.asymmetry_justification, str):
+            raise ValueError("asymmetry_justification must be text when supplied")
 
 
 @dataclass

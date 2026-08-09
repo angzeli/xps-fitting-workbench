@@ -24,7 +24,10 @@ def _parameter_table(peaks: list[PeakConfig]) -> tuple[dict[str, float], dict[st
     """Flatten peak initials and inclusive bounds into label-qualified mappings."""
     values, bounds = {}, {}
     for peak in peaks:
-        for name in ("area", "centre", "fwhm", "fraction"):
+        names = ["area", "centre", "fwhm", "fraction"]
+        if peak.line_shape in {"asymmetric_gaussian", "doniach_sunjic"}:
+            names.append("asymmetry")
+        for name in names:
             values[f"{peak.label}.{name}"] = float(getattr(peak, name))
             bounds[f"{peak.label}.{name}"] = tuple(getattr(peak, f"{name}_bounds"))
     return values, bounds
@@ -33,15 +36,20 @@ def _parameter_table(peaks: list[PeakConfig]) -> tuple[dict[str, float], dict[st
 def _independent_names(peaks: list[PeakConfig], stage: str, release_fraction: bool) -> list[str]:
     """Return independently fitted parameters for one ordered release stage."""
     allowed = {"area"}
-    if stage in {"centres", "widths", "fractions"}:
+    if stage in {"centres", "widths", "fractions", "asymmetries"}:
         allowed.add("centre")
-    if stage in {"widths", "fractions"}:
+    if stage in {"widths", "fractions", "asymmetries"}:
         allowed.add("fwhm")
-    if stage == "fractions" and release_fraction:
+    if stage in {"fractions", "asymmetries"} and release_fraction:
         allowed.add("fraction")
+    if stage == "asymmetries":
+        allowed.add("asymmetry")
     names, widths, fractions = [], set(), set()
     for peak in peaks:
-        for name in ("area", "centre", "fwhm", "fraction"):
+        parameters = ["area", "centre", "fwhm", "fraction"]
+        if peak.line_shape in {"asymmetric_gaussian", "doniach_sunjic"}:
+            parameters.append("asymmetry")
+        for name in parameters:
             if name not in allowed or name in peak.fixed:
                 continue
             if name == "area" and peak.area_ratio_to:
@@ -129,6 +137,8 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
     parameter_solutions: list[dict[str, float]] = []
     final_names: list[str] = []
     stages = ["areas", "centres", "widths"] + (["fractions"] if config.release_fraction else [])
+    if any(peak.line_shape in {"asymmetric_gaussian", "doniach_sunjic"} for peak in config.peaks):
+        stages.append("asymmetries")
     # Run the same ordered release schedule from each deterministic initialisation.
     for start in range(max(1, config.multistart)):
         trial = dict(values)
@@ -224,7 +234,10 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
     # Append diagnostics in a stable order for reproducible reports and tests.
     fitted_area_total = sum(fitted[f"{peak.label}.area"] for peak in config.peaks)
     for peak in config.peaks:
-        for name in ("area", "centre", "fwhm", "fraction"):
+        parameters = ["area", "centre", "fwhm", "fraction"]
+        if peak.line_shape in {"asymmetric_gaussian", "doniach_sunjic"}:
+            parameters.append("asymmetry")
+        for name in parameters:
             key = f"{peak.label}.{name}"
             lo, hi = bounds[key]
             value = fitted[key]

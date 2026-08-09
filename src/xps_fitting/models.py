@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from .configuration import PeakConfig
-from .lineshapes import gaussian, lorentzian, pseudo_voigt
+from .lineshapes import asymmetric_gaussian, doniach_sunjic, gaussian, lorentzian, pseudo_voigt
 
 
 def evaluate_peak(x: np.ndarray, peak: PeakConfig, values: dict[str, float]) -> np.ndarray:
@@ -19,6 +19,10 @@ def evaluate_peak(x: np.ndarray, peak: PeakConfig, values: dict[str, float]) -> 
         return lorentzian(x, area, centre, fwhm)
     if peak.line_shape == "pseudo_voigt":
         return pseudo_voigt(x, area, centre, fwhm, fraction)
+    if peak.line_shape == "asymmetric_gaussian":
+        return asymmetric_gaussian(x, area, centre, fwhm, values[f"{prefix}.asymmetry"])
+    if peak.line_shape == "doniach_sunjic":
+        return doniach_sunjic(x, area, centre, fwhm, values[f"{prefix}.asymmetry"])
     raise ValueError(f"unsupported fitting line shape: {peak.line_shape}")
 
 
