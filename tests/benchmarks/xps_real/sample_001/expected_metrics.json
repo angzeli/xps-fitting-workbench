@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "spectrum": {
+    "point_count": 116,
+    "energy_min_eV": {"min": 275.0, "max": 275.01},
+    "energy_max_eV": {"min": 297.99, "max": 298.01}
+  },
+  "fit": {
+    "backend": "scipy",
+    "convergence_success": true,
+    "peak_count": 4,
+    "rmse": {"min": 2200.0, "max": 3200.0}
+  },
+  "parameters": {
+    "C-C_C=C": {
+      "area": {"min": 180000.0, "max": 230000.0},
+      "centre_eV": {"min": 284.35, "max": 284.50},
+      "fwhm_eV": {"min": 1.15, "max": 1.50}
+    },
+    "C-N": {
+      "area": {"min": 70000.0, "max": 110000.0},
+      "centre_eV": {"min": 285.19, "max": 285.45},
+      "fwhm_eV": {"min": 1.15, "max": 1.60}
+    },
+    "N-C=O": {
+      "area": {"min": 35000.0, "max": 60000.0},
+      "centre_eV": {"min": 287.80, "max": 288.10},
+      "fwhm_eV": {"min": 1.15, "max": 1.65}
+    },
+    "O-C=O": {
+      "area": {"min": 15000.0, "max": 35000.0},
+      "centre_eV": {"min": 289.70, "max": 290.01},
+      "fwhm_eV": {"min": 2.20, "max": 2.51}
+    }
+  },
+  "artifact": {
+    "format": "xps-fitting-workbench-fit-bundle",
+    "format_version": 1,
+    "artifact_schema_version": 1
+  }
+}
