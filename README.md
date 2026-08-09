@@ -45,11 +45,19 @@ identify synthetic versus tracked experimental input, and default to the ignored
 `outputs/examples/` directory. See the [complete example index](examples/README.md)
 or run `python scripts/run_all_examples.py`. Example figures use PNG and PDF only.
 
-## Installation and standalone projects
+## Installation
 
-Install the package into a Python environment using a wheel or your package
-installer. Once `xps-fit --version` works, analysis projects do not need this
-repository, Git, or an editable installation:
+`xps-fitting-workbench` is not yet published on PyPI. Install a wheel or source
+distribution produced by the release workflow into an isolated environment:
+
+```bash
+python -m pip install dist/xps_fitting_workbench-*.whl
+# Or install the source distribution instead:
+python -m pip install dist/xps_fitting_workbench-*.tar.gz
+```
+
+Install one distribution format, not both. Once `xps-fit --version` works,
+analysis projects do not need this repository, Git, or an editable installation:
 
 ```bash
 xps-fit init my-xps-study
@@ -62,10 +70,10 @@ directory discover it automatically; `--project PATH` selects one explicitly.
 See the [standalone-project guide](docs/standalone_projects.md) for the complete
 layout and workflow.
 
-For package development in this checkout:
+For development from a repository checkout:
 
 ```bash
-uv sync --python 3.13
+uv sync --extra dev --python 3.13
 uv run xps-fit --help
 uv run pytest
 ```
@@ -535,16 +543,23 @@ from new commits; deterministic synthetic data drive tests and examples, while t
 release validation reads already tracked inputs in place. See
 [the data policy](docs/data_policy.md).
 
-## Testing and development
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for environment setup, scientific test
+expectations, reproducibility requirements, and pull-request guidance. The
+canonical local gates are:
 
 ```bash
-MPLBACKEND=Agg MPLCONFIGDIR=/tmp/xps-mpl pytest
-MPLBACKEND=Agg MPLCONFIGDIR=/tmp/xps-mpl pytest -m real_benchmark tests/benchmarks/xps_real
-ruff check .
-ruff format --check .
-mypy
-python -m build
-python scripts/run_all_examples.py --output-dir outputs/examples/quality-check
+MPLBACKEND=Agg MPLCONFIGDIR=/tmp/xps-mpl uv run pytest
+MPLBACKEND=Agg MPLCONFIGDIR=/tmp/xps-mpl \
+  uv run pytest -m real_benchmark tests/benchmarks/xps_real
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+MPLBACKEND=Agg MPLCONFIGDIR=/tmp/xps-mpl \
+  uv run python scripts/run_all_examples.py --output-dir /tmp/xps-examples
+uv run python -m build
+uv run twine check dist/*
 ```
 
 The lightweight local pre-commit hooks run Ruff lint/format and the selected mypy
@@ -579,6 +594,15 @@ Further guidance: [plotting style](docs/plotting_style_guide.md),
 [global fitting](docs/global_fitting.md), and
 [FitResult contract](docs/fitresult_contract.md). Testing guidance is in
 [benchmarking methodology](docs/benchmarking.md).
+
+## Citation
+
+If this software contributes to research, cite it using the metadata in
+[CITATION.cff](CITATION.cff). No DOI is currently declared.
+
+## License
+
+This software is released under the [MIT License](LICENSE).
 
 ## Author
 
