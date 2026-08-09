@@ -30,11 +30,10 @@ from .naming import make_output_name, result_output_name, validate_output_stem
 from .plotting.configuration import load_plot_config
 from .plotting.io import load_curve_result
 from .plotting.recipes import plot_from_config, plot_series_from_config
-from .project import initialise_project
+from .project import discover_project, initialise_project
 from .project_workflow import (
     discover_fit_configs,
     ensure_sample_manifest,
-    find_repository_root,
     fit_region_candidates,
     inspect_sample,
     sample_manifest_path,
@@ -69,8 +68,9 @@ def _json_output(value: Any) -> None:
 
 
 def _repository(args: argparse.Namespace) -> Path:
-    """Resolve the repository option through project-root discovery."""
-    return find_repository_root(args.repository)
+    """Resolve the project option through ``project.yaml`` discovery."""
+    start = getattr(args, "project", None) or getattr(args, "repository", None) or "."
+    return discover_project(start).root
 
 
 def _run_init(args: argparse.Namespace) -> int:
@@ -705,7 +705,12 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="xps-fit", description="Persist, review, calibrate, validate, and plot XPS results."
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.add_argument("--repository", default=".", help="repository root or a directory inside it")
+    parser.add_argument(
+        "--project",
+        "--repository",
+        dest="project",
+        help="project root or a directory inside it (default: discover from current directory)",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     init_parser = subparsers.add_parser("init", help="create a standalone XPS analysis project")

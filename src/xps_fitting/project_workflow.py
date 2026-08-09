@@ -14,6 +14,7 @@ from .integrity import sha256_file
 from .io_vgd import read_vgd
 from .model_comparison import compare_models
 from .plotting import export_figure, plot_fit_comparison, plot_xps_fit
+from .project import discover_project
 from .sample_manifest import (
     SampleManifest,
     create_sample_manifest,
@@ -25,12 +26,8 @@ from .workflows import persist_candidate_results
 
 
 def find_repository_root(start: str | Path = ".") -> Path:
-    """Find the nearest ancestor containing the project ``pyproject.toml``."""
-    resolved = Path(start).resolve()
-    for candidate in (resolved, *resolved.parents):
-        if (candidate / "pyproject.toml").is_file():
-            return candidate
-    raise FileNotFoundError(f"no pyproject.toml found above {resolved}")
+    """Return the nearest configured project root (legacy compatibility name)."""
+    return discover_project(start).root
 
 
 def sample_raw_directory(root: str | Path, sample: str) -> Path:

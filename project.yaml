@@ -1,0 +1,8 @@
+format: xps-fitting-workbench-project
+schema_version: 1
+name: "xps-fitting-workbench"
+data_raw: data/raw
+configs: configs
+artifacts: artifacts
+reports: reports
+plots: plots

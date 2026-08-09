@@ -25,6 +25,9 @@ processed_xps/
 outputs/
 figures/
 reports/
+!reports/
+reports/*
+!reports/.gitkeep
 graphify-out/
 build/
 dist/
