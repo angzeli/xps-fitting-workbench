@@ -20,16 +20,18 @@ measured CSV
   -> validated configuration
   -> deterministic fit
   -> candidate fit bundle
-  -> integrity and provenance validation
-  -> bundle reload
-  -> publication-themed PNG
+  -> diagnostics and provenance validation
+  -> fixture review record
+  -> persisted calibration
+  -> publication PNG/PDF, diagnostics, and provenance
 ```
 
-A passing real-spectrum benchmark does not establish model adequacy, review status,
-publication eligibility, or chemical correctness. The generated candidate remains
-publication-ineligible until the normal human review and calibration workflow is
-completed. The publication-themed PNG tests rendering from validated stored arrays;
-it is not a publishable scientific result.
+A passing real-spectrum benchmark does not establish model adequacy or chemical
+correctness. Its automated accepted review record is explicitly a software fixture:
+it exercises the same immutable review, calibration, publication-validation, and
+plotting code used by an analyst, but it does not replace human scientific review.
+The generated PNG/PDF files therefore test rendering from validated stored arrays;
+they are not publishable scientific results.
 
 ## Included dataset
 
@@ -62,7 +64,10 @@ floating-point checks. The benchmark validates:
 - fitted area on the line-shape area scale;
 - centre and FWHM in eV for every component;
 - fit-bundle format and artifact schema versions;
-- source point count and source-file SHA-256 provenance.
+- source point count and source-file SHA-256 provenance;
+- candidate diagnostics that make no chemical decision;
+- immutable review and calibration lineage;
+- publication rendering without refitting, with PNG/PDF, diagnostics, and provenance outputs.
 
 Exact equality is reserved for discrete contracts such as point count, peak count,
 backend name, convergence Boolean, and schema version. Fitted floating-point values
@@ -78,10 +83,9 @@ only after inspecting the fitted parameters, residual, artifact validation, and 
 ## Determinism and runtime
 
 The benchmark uses the checked-in CSV and configuration, a fixed random seed, one
-start, the declared SciPy backend, and a fixed artifact timestamp. It performs no
+start, the declared SciPy backend, and fixed artifact timestamps. It performs no
 network access and writes artifacts and figures only to pytest's temporary directory.
-On the reference development environment, the two benchmark tests complete in about
-16 seconds; CI runs them once on Python 3.11 in a dedicated job and must remain well
+CI runs the two tests once on Python 3.11 in a dedicated job; they must remain well
 below a few minutes.
 
 The ordinary Python 3.10–3.13 matrix runs tests marked `not real_benchmark`. The
