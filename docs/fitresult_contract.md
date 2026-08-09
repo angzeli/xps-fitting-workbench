@@ -22,6 +22,22 @@ loadable; their report marks multistart parameter history as unavailable.
 
 Phase 2 should consume this interface and must not recompute the scientific model.
 
+## GlobalFitResult relationship
+
+`xps_fitting.global_result.GlobalFitResult` is a separate versioned contract for one
+simultaneous optimization. It does not extend or replace `FitResult`. It stores:
+
+- canonical hashes for every input `Spectrum`;
+- exact shared and spectrum-local fitted parameter mappings;
+- the joint covariance matrix and its explicit row/column parameter order;
+- residual-evaluation history, global statistics, warnings, and convergence details;
+- the resolved global configuration and numerical software versions;
+- one complete nested `FitResult` projection per input spectrum.
+
+The JSON representation uses `shared:<peak>.<parameter>` and
+`local:<spectrum_id>:<peak>.<parameter>` names for covariance ordering. It is loaded
+and saved with `load_global_fit_result()` and `save_global_fit_result()`.
+
 ## DiagnosticReport relationship
 
 `xps_fitting.diagnostics.DiagnosticReport` is a separate, immutable analysis artifact.

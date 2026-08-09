@@ -7,6 +7,13 @@ knowledge. Seeded multistart runs probe sensitivity to initial values. Candidate
 models are compared with information criteria, residual structure, warnings, and
 parameter stability; none of these establishes an assignment without chemical review.
 
+Related spectra can instead be fitted simultaneously with one concatenated residual
+vector. Shared parameters occupy one position in the joint vector; each spectrum's
+declared local parameters occupy separate positions. Peak links and groups are
+resolved within each local model before its residual is added. The optimizer derives
+a covariance estimate from the joint Jacobian and records every residual evaluation.
+This is distinct from `fit_shared_shapes`, which remains a two-pass consensus helper.
+
 Backgrounds are selected through a versioned registry. Linear, iterative Shirley,
 and a two-parameter universal Tougaard model are implemented. New fit artifacts
 record the resolved background type, parameters, and implementation version.

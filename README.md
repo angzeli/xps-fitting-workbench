@@ -31,7 +31,8 @@ Start with the [plain-language quick start](QUICKSTART.md). Scientific details a
 in [the workflow](docs/scientific_workflow.md),
 [review guide](docs/reviewing_fits.md), [calibration guide](docs/calibration.md),
 [diagnostic report guide](docs/diagnostics.md),
-[advanced-model guide](docs/advanced_models.md), and
+[advanced-model guide](docs/advanced_models.md),
+[global-fitting guide](docs/global_fitting.md), and
 [backup guide](docs/artifacts_and_backups.md).
 
 The package version is 0.3.0. `xps_fitting.__version__`, built package metadata,
@@ -256,13 +257,33 @@ Existing outputs are never silently replaced. Python APIs require
 `overwrite=True`; examples and the CLI expose `--overwrite`. Bundle and figure
 APIs also support dry-run path planning without writing files.
 
-`fit_shared_shapes` provides limited global-fitting groundwork: it performs separate
-first-pass fits, averages selected FWHM/fraction values, and fixes those consensus
-values during a second pass. Areas, centres, and intensity remain sample-specific;
-configured relative offsets stay exact. This is not simultaneous optimisation,
-does not estimate joint covariance, and does not fit a sample-wide charging shift or
-bounded per-sample deviations. The calibration API applies an independently reviewed
-rigid offset after fitting; it does not estimate that offset from a joint model.
+### Simultaneous global fitting
+
+`fit_spectra_jointly` minimizes one concatenated residual vector for related spectra.
+Exact shared parameters can include peak centres and widths, while areas and each
+spectrum's configured background remain local. Existing centre offsets, area ratios,
+and width groups are resolved inside every local model. The separate `GlobalFitResult`
+stores spectrum hashes, shared and local values, joint covariance, evaluation history,
+and a complete nested `FitResult` for each spectrum.
+
+The JSON configuration accepts exact names or wildcard selectors:
+
+```json
+{
+  "name": "pdi-c1s-global",
+  "spectra": [
+    {"id": "PDI-Me", "spectrum": "pdi_me.csv", "configuration": "pdi_me_c1s.json"},
+    {"id": "PDI-H", "spectrum": "pdi_h.csv", "configuration": "pdi_h_c1s.json"},
+    {"id": "PDI-OMe", "spectrum": "pdi_ome.csv", "configuration": "pdi_ome_c1s.json"}
+  ],
+  "shared_parameters": ["*.centre", "*.fwhm"],
+  "local_parameters": ["*.area", "background"]
+}
+```
+
+Run `xps-fit global-fit global_model.json --output outputs/pdi.global-fit.json`.
+The earlier `fit_shared_shapes` API remains available as an explicitly approximate
+two-pass consensus method. See [the global-fitting guide](docs/global_fitting.md).
 
 ## Reproducibility and development
 
@@ -277,8 +298,8 @@ PYTHONPATH=src MPLBACKEND=Agg python examples/fit_pdi_h_cooh_c1s.py
 PYTHONPATH=src MPLBACKEND=Agg python examples/fit_cl2p_doublet.py
 ```
 
-Current limitations include no Tougaard/asymmetric lines, no uncertainty weighting,
-and approximate rather than joint global fitting. See
+Current limitations include no uncertainty weighting and no optimized sample-wide
+charging-shift parameter in global models. See
 [the methodology](docs/fitting_methodology.md). Publication styling operates
 strictly on the stored `FitResult` arrays.
 
@@ -526,15 +547,15 @@ documentation with behavior changes.
 
 ## Roadmap and limitations
 
-Next priorities are simultaneous global fitting, weighted residual statistics,
-validated Tougaard/asymmetric line shapes, and optional journal-specific recipe
-packs. Current global fitting remains a two-pass approximation. Figure rasterisation
-can vary slightly with local font/Matplotlib versions, and no automatic chemical
-assignment or unrestricted peak discovery is planned.
+Next priorities are weighted residual statistics, optional bounded sample-specific
+charging shifts in global models, and journal-specific recipe packs. Figure
+rasterisation can vary slightly with local font/Matplotlib versions, and no automatic
+chemical assignment or unrestricted peak discovery is planned.
 
 Further guidance: [plotting style](docs/plotting_style_guide.md),
 [figure reproducibility](docs/figure_reproducibility.md),
-[diagnostic reports](docs/diagnostics.md), and
+[diagnostic reports](docs/diagnostics.md),
+[global fitting](docs/global_fitting.md), and
 [FitResult contract](docs/fitresult_contract.md). Testing guidance is in
 [benchmarking methodology](docs/benchmarking.md).
 

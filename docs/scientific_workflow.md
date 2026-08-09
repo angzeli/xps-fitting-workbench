@@ -16,6 +16,12 @@ contains the exact background, component curves, total fit, residual, fitted
 parameters, uncertainties, configuration, convergence evidence, and provenance.
 It is not reviewed merely because optimisation converged.
 
+A simultaneous campaign produces a separate `GlobalFitResult`. It preserves one
+nested `FitResult` per input spectrum while recording the exact cross-spectrum shared
+values, spectrum-local values, input hashes, joint covariance, and optimizer history.
+The global result is numerical evidence for a declared relationship; it is not an
+automatic review or publication artifact.
+
 Review is a human scientific decision. Information criteria and residual metrics
 help compare models, but they do not prove an assignment. **A statistically optimal
 fit is not necessarily chemically valid.** A diagnostic report therefore describes
@@ -29,6 +35,11 @@ chemical conclusions. Record an explicit `asymmetry_justification`, compare the
 residual structure with a simpler candidate, inspect parameter stability and
 correlations, and retain every warning for review. **Advanced models improve
 flexibility but do not prove chemical correctness.**
+
+Shared global parameters are likewise scientific hypotheses. A lower variance or
+more stable shared estimate does not demonstrate that all samples contain identical
+chemical states. Analysts must justify each equality constraint and compare the
+global model with independent fits before acceptance.
 
 Final plotting accepts only experimental, reviewed, calibrated artifacts with
 valid hashes and complete stored curves. Diagnostic plotting may use candidates,
