@@ -30,6 +30,7 @@ from .naming import make_output_name, result_output_name, validate_output_stem
 from .plotting.configuration import load_plot_config
 from .plotting.io import load_curve_result
 from .plotting.recipes import plot_from_config, plot_series_from_config
+from .project import initialise_project
 from .project_workflow import (
     discover_fit_configs,
     ensure_sample_manifest,
@@ -70,6 +71,13 @@ def _json_output(value: Any) -> None:
 def _repository(args: argparse.Namespace) -> Path:
     """Resolve the repository option through project-root discovery."""
     return find_repository_root(args.repository)
+
+
+def _run_init(args: argparse.Namespace) -> int:
+    """Create a standalone project without requiring an existing checkout."""
+    root = initialise_project(args.project_name)
+    _json_output({"project": root, "configuration": root / "project.yaml"})
+    return 0
 
 
 def _run_stored_plot(args: argparse.Namespace) -> int:
@@ -699,6 +707,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--repository", default=".", help="repository root or a directory inside it")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    init_parser = subparsers.add_parser("init", help="create a standalone XPS analysis project")
+    init_parser.add_argument("project_name", help="new project directory")
+
     plot_parser = subparsers.add_parser("plot", help="render one result or an ordered multipanel comparison")
     plot_parser.add_argument(
         "sources", nargs="+", help="fit bundle directory, full-result JSON, or CSV/XLSX curve table"
@@ -840,6 +852,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 CommandHandler = Callable[[argparse.Namespace], int]
 _COMMAND_HANDLERS: dict[str, CommandHandler] = {
+    "init": _run_init,
     "plot": _run_stored_plot,
     "inspect-sample": _run_inspect,
     "doctor": _run_doctor,
