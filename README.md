@@ -483,6 +483,7 @@ release validation reads already tracked inputs in place. See
 
 ```bash
 MPLBACKEND=Agg MPLCONFIGDIR=/tmp/xps-mpl pytest
+MPLBACKEND=Agg MPLCONFIGDIR=/tmp/xps-mpl pytest -m real_benchmark tests/benchmarks/xps_real
 ruff check .
 ruff format --check .
 mypy
@@ -495,6 +496,13 @@ surface. GitHub Actions tests Python 3.10–3.13, uses headless Matplotlib, runs
 examples, builds the package, and imports the wheel in a clean environment. A
 specific third-party `fontTools.misc.py23` deprecation warning is filtered in the
 test configuration; unrelated warnings remain visible.
+
+Synthetic tests establish mathematical correctness against deliberately generated
+signals. The separate anonymized measured-spectrum benchmark establishes workflow
+robustness across CSV ingestion, configuration loading, fitting, artifact persistence,
+provenance validation, reload, and publication-themed rendering. Its numerical checks
+use acceptable ranges rather than exact floating-point equality. See
+[benchmarking methodology](docs/benchmarking.md).
 
 Contributions should add no private/raw data or generated galleries, preserve the
 `FitResult` contract, include no-mutation tests for renderers, and update recipes and
@@ -511,7 +519,8 @@ assignment or unrestricted peak discovery is planned.
 Further guidance: [plotting style](docs/plotting_style_guide.md),
 [figure reproducibility](docs/figure_reproducibility.md),
 [diagnostic reports](docs/diagnostics.md), and
-[FitResult contract](docs/fitresult_contract.md).
+[FitResult contract](docs/fitresult_contract.md). Testing guidance is in
+[benchmarking methodology](docs/benchmarking.md).
 
 ## Author
 

@@ -9,6 +9,9 @@
   single-region and sample publication workflows.
 - Added clean, misspecified, correlated, boundary, overlap, persistence, CLI, and
   publication-integration regression coverage for diagnostics.
+- Added a compact anonymized measured C 1s benchmark with documented provenance,
+  range-based numerical expectations, and full fit-bundle/publication-plot coverage.
+- Added a dedicated deterministic real-spectrum benchmark job to GitHub Actions.
 
 ## [0.3.0] - 2026-07-21
 
