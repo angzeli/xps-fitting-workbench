@@ -9,6 +9,7 @@ from .calibration_workflow import (
     calibrate_reviewed_sample,
     prepare_sample_calibration,
 )
+from .diagnostics import DiagnosticReport, build_diagnostic_report, load_diagnostic_report, save_diagnostic_report
 from .export import load_fit_bundle, save_fit_bundle
 from .publication import load_publication_region, plot_publication_region
 from .result import FitResult
@@ -21,14 +22,17 @@ __all__ = [
     "CalibrationOutcome",
     "CalibrationPlan",
     "CalibrationRecord",
+    "DiagnosticReport",
     "FitResult",
     "SampleManifest",
     "Spectrum",
     "__version__",
     "calibrate_sample_binding_energy",
     "calibrate_reviewed_sample",
+    "build_diagnostic_report",
     "create_sample_manifest",
     "load_fit_bundle",
+    "load_diagnostic_report",
     "load_publication_region",
     "load_sample_manifest",
     "load_spectrum_bundle",
@@ -36,5 +40,6 @@ __all__ = [
     "plot_publication_region",
     "review_spectrum",
     "save_fit_bundle",
+    "save_diagnostic_report",
     "save_spectrum_bundle",
 ]

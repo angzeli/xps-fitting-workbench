@@ -59,10 +59,15 @@ def diagnose_model_complexity(result: FitResult) -> tuple[dict[str, Any], tuple[
         if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
             unconstrained.append(name)
             continue
-        lower, upper = float(bounds[0]), float(bounds[1])
-        if not math.isfinite(lower) or not math.isfinite(upper):
+        try:
+            lower, upper = float(bounds[0]), float(bounds[1])
+        except (TypeError, ValueError):
             unconstrained.append(name)
-        if name.endswith(".centre") and (lower < energy_min or upper > energy_max):
+            continue
+        finite_bounds = math.isfinite(lower) and math.isfinite(upper)
+        if not finite_bounds:
+            unconstrained.append(name)
+        if finite_bounds and name.endswith(".centre") and (lower < energy_min or upper > energy_max):
             centre_bounds_outside_window.append(
                 {"parameter": name, "bounds_eV": [lower, upper], "fit_window_eV": [energy_min, energy_max]}
             )

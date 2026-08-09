@@ -111,7 +111,7 @@ def diagnose_residuals(
     edge_mean = float(np.mean(np.concatenate((values[:edge_width], values[-edge_width:]))))
     centre_mean = float(np.mean(values[edge_width:-edge_width])) if values.size > 2 * edge_width else mean
 
-    normality_applicable = values.size >= 8 and standard_deviation > np.finfo(float).eps
+    normality_applicable = bool(values.size >= 8 and standard_deviation > np.finfo(float).eps)
     if normality_applicable:
         skewness = float(scipy_stats.skew(values, bias=False))
         excess_kurtosis = float(scipy_stats.kurtosis(values, fisher=True, bias=False))

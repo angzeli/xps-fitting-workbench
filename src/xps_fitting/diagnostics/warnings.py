@@ -7,9 +7,13 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+import numpy as np
+
 
 def freeze_value(value: Any) -> Any:
     """Recursively convert JSON-like containers to immutable equivalents."""
+    if isinstance(value, np.generic):
+        return value.item()
     if isinstance(value, Mapping):
         return MappingProxyType({str(key): freeze_value(item) for key, item in value.items()})
     if isinstance(value, (list, tuple)):

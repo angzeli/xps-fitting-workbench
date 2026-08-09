@@ -49,7 +49,10 @@ def _finite_bounds(value: Any) -> tuple[float, float] | None:
     """Return an ordered finite bound pair, or ``None`` when unavailable."""
     if not isinstance(value, (list, tuple)) or len(value) != 2:
         return None
-    lower, upper = float(value[0]), float(value[1])
+    try:
+        lower, upper = float(value[0]), float(value[1])
+    except (TypeError, ValueError):
+        return None
     return (lower, upper) if math.isfinite(lower) and math.isfinite(upper) and upper >= lower else None
 
 
