@@ -11,7 +11,7 @@ import scipy
 from scipy.optimize import least_squares
 
 from ._version import __version__
-from .backgrounds import linear, shirley
+from .backgrounds import evaluate_background, get_background_model
 from .configuration import FitConfig, PeakConfig
 from .constraints import validate_links
 from .diagnostics import statistics
@@ -120,7 +120,8 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
         raise ValueError("backend must be 'lmfit' or 'scipy'")
     validate_links(config.peaks)
     x, y = spectrum.binding_energy, spectrum.intensity
-    base_background = linear(x, y[0], y[-1]) if config.background == "linear" else shirley(y)
+    background_model = get_background_model(config.background_model.type)
+    base_background = evaluate_background(config.background_model, x, y)
     values, bounds = _parameter_table(config.peaks)
     rng = np.random.default_rng(config.random_seed)
     best = None
@@ -156,21 +157,21 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
                     return np.concatenate((data_residual, penalty))
                 return data_residual
 
-            iterations = config.max_background_iterations if config.background == "shirley" else 1
+            iterations = config.max_background_iterations if background_model.iterative else 1
             for _ in range(iterations):
                 result = _solve_stage(residual, names, trial, bounds, config.robust_loss, backend)
                 trial.update(zip(names, result.x))
                 trial = resolve_links(config.peaks, trial)
-                if config.background != "shirley":
+                if not background_model.iterative:
                     break
                 components = _component_envelope(x, config.peaks, trial)
-                updated_background = shirley(y - components)
+                updated_background = evaluate_background(config.background_model, x, y - components)
                 background_iterations += 1
                 converged = np.max(np.abs(updated_background - background)) <= 1e-7 * max(1.0, np.ptp(y))
                 background = updated_background
                 if converged:
                     break
-            if config.background == "shirley":
+            if background_model.iterative:
                 result = _solve_stage(residual, names, trial, bounds, config.robust_loss, backend)
                 trial.update(zip(names, result.x))
                 trial = resolve_links(config.peaks, trial)

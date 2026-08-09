@@ -6,7 +6,9 @@ import json
 import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
+
+from .backgrounds import BackgroundConfig, resolve_background_config
 
 
 @dataclass
@@ -73,7 +75,7 @@ class FitConfig:
     name: str
     region: str
     peaks: list[PeakConfig]
-    background: str = "linear"
+    background: str | Mapping[str, Any] | BackgroundConfig = "linear"
     robust_loss: str = "linear"
     multistart: int = 1
     random_seed: int = 0
@@ -81,13 +83,16 @@ class FitConfig:
     max_background_iterations: int = 3
     width_penalty: float = 0.0
     metadata: dict[str, Any] = field(default_factory=dict)
+    _background_model: BackgroundConfig = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         """Validate optimizer options, unique labels, and shared-value groups."""
         if not self.name.strip() or not self.region.strip() or not self.peaks:
             raise ValueError("fit name, region, and at least one peak are required")
-        if self.background not in {"linear", "shirley"}:
-            raise ValueError("background must be 'linear' or 'shirley'")
+        self._background_model = resolve_background_config(self.background)
+        # Keep the long-standing string interface while retaining the complete
+        # versioned specification for evaluation and artifact serialization.
+        self.background = self._background_model.type
         if self.robust_loss not in {"linear", "soft_l1", "huber", "cauchy", "arctan"}:
             raise ValueError("unsupported least-squares robust loss")
         if isinstance(self.multistart, bool) or not isinstance(self.multistart, int) or self.multistart < 1:
@@ -120,7 +125,15 @@ class FitConfig:
 
     def to_dict(self) -> dict[str, Any]:
         """Return the complete nested configuration as a dictionary."""
-        return asdict(self)
+        data = asdict(self)
+        data.pop("_background_model")
+        data["background"] = self._background_model.to_dict()
+        return data
+
+    @property
+    def background_model(self) -> BackgroundConfig:
+        """Return the validated, versioned background specification."""
+        return self._background_model
 
 
 def load_config(path: str | Path) -> FitConfig:
