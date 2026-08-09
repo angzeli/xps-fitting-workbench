@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software in research, please cite it using this metadata."
+title: "xps-fitting-workbench"
+type: software
+authors:
+  - family-names: "Li"
+    given-names: "Angze"
+repository-code: "https://github.com/angzeli/xps-fitting-workbench"
+license: MIT
+version: 0.3.0
+keywords:
+  - "XPS"
+  - "X-ray photoelectron spectroscopy"
+  - "spectroscopy"
+  - "peak fitting"
+  - "scientific computing"
+  - "reproducibility"
