@@ -15,7 +15,7 @@ from .report import (
     save_diagnostic_report,
 )
 from .residuals import diagnose_residuals, statistics
-from .warnings import DiagnosticFinding
+from .warnings import DiagnosticFinding, diagnose_scientific_safeguards
 
 __all__ = [
     "DiagnosticFinding",
@@ -25,6 +25,7 @@ __all__ = [
     "diagnose_model_complexity",
     "diagnose_parameters",
     "diagnose_residuals",
+    "diagnose_scientific_safeguards",
     "diagnostic_output_paths",
     "load_diagnostic_report",
     "save_diagnostic_report",

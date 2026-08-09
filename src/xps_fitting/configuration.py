@@ -80,6 +80,9 @@ class PeakConfig:
             raise ValueError("Doniach-Sunjic asymmetry bounds must lie in [0, 1)")
         if self.asymmetry_justification is not None and not isinstance(self.asymmetry_justification, str):
             raise ValueError("asymmetry_justification must be text when supplied")
+        unknown_fixed = set(self.fixed) - {"area", "centre", "fwhm", "fraction", "asymmetry"}
+        if unknown_fixed:
+            raise ValueError(f"unsupported fixed parameters: {sorted(unknown_fixed)}")
 
 
 @dataclass

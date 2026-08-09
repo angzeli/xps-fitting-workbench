@@ -23,7 +23,11 @@ def parameter_definitions(configuration: dict[str, Any]) -> dict[str, dict[str, 
     for peak in configuration.get("peaks", []):
         label = str(peak.get("label", ""))
         fixed = set(peak.get("fixed", []))
-        for parameter in ("area", "centre", "fwhm", "fraction"):
+        line_shape = str(peak.get("line_shape", "pseudo_voigt"))
+        parameters = ["area", "centre", "fwhm", "fraction"]
+        if line_shape in {"asymmetric_gaussian", "doniach_sunjic"}:
+            parameters.append("asymmetry")
+        for parameter in parameters:
             independent = parameter not in fixed
             if parameter == "area" and peak.get("area_ratio_to"):
                 independent = False
@@ -37,6 +41,10 @@ def parameter_definitions(configuration: dict[str, Any]) -> dict[str, dict[str, 
                 group = str(peak["fraction_group"])
                 independent = independent and group not in seen_fraction_groups
                 seen_fraction_groups.add(group)
+            if parameter == "fraction" and (
+                line_shape != "pseudo_voigt" or not configuration.get("release_fraction", False)
+            ):
+                independent = False
             definitions[f"{label}.{parameter}"] = {
                 "parameter": parameter,
                 "bounds": peak.get(f"{parameter}_bounds"),

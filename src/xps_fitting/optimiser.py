@@ -204,6 +204,16 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
     uncertainties: dict[str, float | None] = {name: None for name in fitted}
     correlations: dict[str, dict[str, float]] = {}
     warnings: list[str] = []
+    advanced_peaks = [
+        peak for peak in config.peaks if peak.line_shape in {"asymmetric_gaussian", "doniach_sunjic"}
+    ]
+    for peak in advanced_peaks:
+        if not (peak.asymmetry_justification or "").strip():
+            warnings.append(f"{peak.label} uses an asymmetric model without a recorded justification.")
+    if advanced_peaks and len(x) / max(len(final_names), 1) < 10:
+        warnings.append(
+            "The advanced model has fewer than 10 data points per free parameter and may overfit these data."
+        )
     # Prefer backend covariance, with a Jacobian estimate when the backend omits it.
     covariance = raw_result.covar
     if (

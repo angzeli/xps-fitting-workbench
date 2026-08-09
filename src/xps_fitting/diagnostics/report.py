@@ -19,7 +19,7 @@ from .complexity import diagnose_model_complexity
 from .correlations import diagnose_correlations
 from .parameters import diagnose_parameters
 from .residuals import diagnose_residuals
-from .warnings import DiagnosticFinding, freeze_value, thaw_value
+from .warnings import DiagnosticFinding, diagnose_scientific_safeguards, freeze_value, thaw_value
 
 DIAGNOSTIC_REPORT_FORMAT = "xps-fitting-workbench-diagnostic-report"
 DIAGNOSTIC_REPORT_SCHEMA_VERSION = 1
@@ -205,6 +205,7 @@ def build_diagnostic_report(
     parameter_metrics, parameter_findings = diagnose_parameters(result)
     correlation_metrics, correlation_findings = diagnose_correlations(result)
     complexity_metrics, complexity_findings = diagnose_model_complexity(result)
+    safeguard_metrics, safeguard_findings = diagnose_scientific_safeguards(result)
     source_warnings = tuple(
         DiagnosticFinding(
             code=f"source_fit_warning_{index:03d}",
@@ -220,6 +221,7 @@ def build_diagnostic_report(
         *parameter_findings,
         *correlation_findings,
         *complexity_findings,
+        *safeguard_findings,
         *source_warnings,
     )
     warning_count = sum(finding.severity == "warning" for finding in findings)
@@ -237,6 +239,7 @@ def build_diagnostic_report(
         "parameters": parameter_metrics,
         "correlations": correlation_metrics,
         "model_complexity": complexity_metrics,
+        "scientific_safeguards": safeguard_metrics,
     }
     identity = sha256_json(
         {"fit_result_sha256": fit_hash, "configuration_sha256": configuration_hash, "software_version": __version__}
