@@ -125,6 +125,7 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
     rng = np.random.default_rng(config.random_seed)
     best = None
     solutions: list[float] = []
+    parameter_solutions: list[dict[str, float]] = []
     final_names: list[str] = []
     stages = ["areas", "centres", "widths"] + (["fractions"] if config.release_fraction else [])
     # Run the same ordered release schedule from each deterministic initialisation.
@@ -179,6 +180,7 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
         physical_residual = y - background - _component_envelope(x, config.peaks, current)
         score = float(physical_residual @ physical_residual)
         solutions.append(score)
+        parameter_solutions.append({name: float(value) for name, value in current.items()})
         if best is None or score < best[0]:
             best = (score, result, trial, background, names, background_iterations)
     assert best is not None
@@ -308,6 +310,7 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
             "evaluations": raw_result.nfev,
             "backend": backend,
             "multistart_rss": solutions,
+            "multistart_parameters": parameter_solutions,
             "background_iterations": background_iterations,
             "stoichiometric_area_ratio": stoichiometric_area_ratio,
         },
