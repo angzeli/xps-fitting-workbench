@@ -106,13 +106,20 @@ class FitConfig:
     max_background_iterations: int = 3
     width_penalty: float = 0.0
     metadata: dict[str, Any] = field(default_factory=dict)
-    _background_model: BackgroundConfig = field(init=False, repr=False, compare=False)
+    _background_model: BackgroundConfig | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         """Validate optimizer options, unique labels, and shared-value groups."""
         if not self.name.strip() or not self.region.strip() or not self.peaks:
             raise ValueError("fit name, region, and at least one peak are required")
-        self._background_model = resolve_background_config(self.background)
+        resolved_background = resolve_background_config(self.background)
+        if (
+            self._background_model is not None
+            and isinstance(self.background, str)
+            and self.background == self._background_model.type
+        ):
+            resolved_background = self._background_model
+        self._background_model = resolved_background
         # Keep the long-standing string interface while retaining the complete
         # versioned specification for evaluation and artifact serialization.
         self.background = self._background_model.type
@@ -150,12 +157,14 @@ class FitConfig:
         """Return the complete nested configuration as a dictionary."""
         data = asdict(self)
         data.pop("_background_model")
-        data["background"] = self._background_model.to_dict()
+        data["background"] = self.background_model.to_dict()
         return data
 
     @property
     def background_model(self) -> BackgroundConfig:
         """Return the validated, versioned background specification."""
+        if self._background_model is None:  # pragma: no cover - guarded by dataclass construction
+            raise RuntimeError("background configuration was not initialized")
         return self._background_model
 
 

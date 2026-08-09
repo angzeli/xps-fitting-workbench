@@ -24,6 +24,12 @@ review, calibration, or publication state. Approval creates a new, immutable,
 versioned artifact plus a review record. Calibration then creates new copies; it
 never overwrites the reviewed uncalibrated artifacts.
 
+Advanced backgrounds and asymmetric peaks are candidate modelling choices, not
+chemical conclusions. Record an explicit `asymmetry_justification`, compare the
+residual structure with a simpler candidate, inspect parameter stability and
+correlations, and retain every warning for review. **Advanced models improve
+flexibility but do not prove chemical correctness.**
+
 Final plotting accepts only experimental, reviewed, calibrated artifacts with
 valid hashes and complete stored curves. Diagnostic plotting may use candidates,
 but must label them as unreviewed. Synthetic fixtures are diagnostic/test data and

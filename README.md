@@ -30,7 +30,8 @@ reviewed calibrated artifacts and writes a provenance sidecar; it never refits.
 Start with the [plain-language quick start](QUICKSTART.md). Scientific details are
 in [the workflow](docs/scientific_workflow.md),
 [review guide](docs/reviewing_fits.md), [calibration guide](docs/calibration.md),
-[diagnostic report guide](docs/diagnostics.md), and
+[diagnostic report guide](docs/diagnostics.md),
+[advanced-model guide](docs/advanced_models.md), and
 [backup guide](docs/artifacts_and_backups.md).
 
 The package version is 0.3.0. `xps_fitting.__version__`, built package metadata,
@@ -89,10 +90,23 @@ in place. Run `python examples/load_spectrum.py` after an editable install.
 
 ## Physical model
 
-Implemented backgrounds are linear and iterative Shirley. Tougaard is deferred
-until a responsible convention and validation dataset are selected. Gaussian,
-Lorentzian, pseudo-Voigt, and true Voigt functions are area-normalised; widths are
-FWHM (the true Voigt accepts separate Gaussian and Lorentzian FWHM values).
+Backgrounds use a versioned registry with linear, iterative Shirley, and the
+two-parameter universal Tougaard loss model. Gaussian, Lorentzian, pseudo-Voigt,
+split asymmetric Gaussian, and finite-window-normalised Doniach-Sunjic functions
+are available to the fitter; true Voigt remains available as a numerical primitive.
+Widths are FWHM or a documented symmetric reference width for asymmetric models.
+
+A structured background configuration records the exact parameters in every new
+`FitResult`; the implementation version is resolved by the registry:
+
+```json
+{
+  "background": {
+    "type": "tougaard",
+    "parameters": {"b": 2866.0, "c": 1643.0, "offset": 12.0}
+  }
+}
+```
 
 Peak configuration supports non-negative/bounded areas, fixed or bounded values,
 shared width and fraction groups, fixed centre offsets, fixed area ratios, and
@@ -108,8 +122,9 @@ No numerical equivalence is claimed and no Kherve-compatible peak shape is expos
 ## Fitting and diagnostics
 
 `fit_spectrum(spectrum, config)` performs staged optimisation: areas, bounded
-centres, bounded FWHMs, then optional mixing fractions. Shirley backgrounds are
-updated between stages. Seeded multistart fitting detects sensitivity to guesses.
+centres, bounded FWHMs, optional mixing fractions, then asymmetric parameters when
+configured. Shirley backgrounds are updated between stages. Seeded multistart
+fitting detects sensitivity to guesses.
 The primary and default backend is lmfit bounded least squares. SciPy's bounded
 `least_squares` is available with `backend="scipy"`; both support selectable robust
 loss and record the chosen backend in convergence metadata.
@@ -121,7 +136,8 @@ AICc, BIC, Durbin-Watson, and runs), warnings, configuration, metadata,
 convergence details, and software versions. `to_dict()` is JSON-compatible.
 
 Warnings identify bound hits, high correlations, negligible/unresolved components,
-nonphysical backgrounds, convergence problems, and multistart sensitivity. These
+nonphysical backgrounds, convergence problems, multistart sensitivity, asymmetric
+models without a recorded justification, and data-poor flexible models. These
 diagnostics do not prove chemical correctness. `plot_fit` draws raw points,
 background, components, total fit, and an optional residual panel with the binding
 energy axis reversed; it can save a diagnostic PNG.

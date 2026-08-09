@@ -33,7 +33,7 @@ def statistics(residual: np.ndarray, n_parameters: int) -> dict[str, float]:
     aic = n * np.log(safe) + 2 * n_parameters
     aicc = aic + (2 * n_parameters * (n_parameters + 1) / (n - n_parameters - 1) if n > n_parameters + 1 else np.inf)
     bic = n * np.log(safe) + n_parameters * np.log(n)
-    durbin_watson = float(np.diff(values) @ np.diff(values) / rss) if rss else 0.0
+    durbin_watson = float(np.diff(values) @ np.diff(values) / rss) if rss else 2.0
     signs = values >= 0
     runs = int(1 + np.count_nonzero(signs[1:] != signs[:-1])) if n else 0
     return {
@@ -104,7 +104,7 @@ def diagnose_residuals(
     lag_limit = min(max_lag, values.size - 1)
     autocorrelation = _autocorrelation(values, lag_limit)
     rss = float(values @ values)
-    durbin_watson = float(np.diff(values) @ np.diff(values) / rss) if rss else 0.0
+    durbin_watson = float(np.diff(values) @ np.diff(values) / rss) if rss else 2.0
     runs, runs_z = _runs_z_score(values)
     window, positive_window, negative_window = _window_extrema(values)
     edge_width = min(values.size // 3, max(3, values.size // 10))
