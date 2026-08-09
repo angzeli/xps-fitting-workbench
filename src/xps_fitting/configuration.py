@@ -74,9 +74,7 @@ class PeakConfig:
             self.asymmetry_bounds[0] <= -1 or self.asymmetry_bounds[1] >= 1
         ):
             raise ValueError("asymmetric Gaussian bounds must lie strictly within (-1, 1)")
-        if self.line_shape == "doniach_sunjic" and (
-            self.asymmetry_bounds[0] < 0 or self.asymmetry_bounds[1] >= 1
-        ):
+        if self.line_shape == "doniach_sunjic" and (self.asymmetry_bounds[0] < 0 or self.asymmetry_bounds[1] >= 1):
             raise ValueError("Doniach-Sunjic asymmetry bounds must lie in [0, 1)")
         if self.asymmetry_justification is not None and not isinstance(self.asymmetry_justification, str):
             raise ValueError("asymmetry_justification must be text when supplied")

@@ -91,9 +91,7 @@ def doniach_sunjic(
     order = np.argsort(coordinate)
     sorted_x = coordinate[order]
     sorted_profile = profile[order]
-    integral = float(
-        np.sum(0.5 * (sorted_profile[:-1] + sorted_profile[1:]) * np.diff(sorted_x))
-    )
+    integral = float(np.sum(0.5 * (sorted_profile[:-1] + sorted_profile[1:]) * np.diff(sorted_x)))
     if integral <= np.finfo(float).eps:
         raise ValueError("Doniach-Sunjic profile has zero area on the supplied grid")
     return area * profile / integral

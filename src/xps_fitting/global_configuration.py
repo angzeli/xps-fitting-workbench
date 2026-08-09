@@ -35,11 +35,7 @@ class GlobalSpectrumConfig:
             raise FileNotFoundError(f"global spectrum file is missing: {self.spectrum}")
         if not self.configuration.is_file():
             raise FileNotFoundError(f"local fit configuration is missing: {self.configuration}")
-        if (
-            isinstance(self.spectrum_index, bool)
-            or not isinstance(self.spectrum_index, int)
-            or self.spectrum_index < 0
-        ):
+        if isinstance(self.spectrum_index, bool) or not isinstance(self.spectrum_index, int) or self.spectrum_index < 0:
             raise ValueError("spectrum_index must be a non-negative integer")
 
     def to_dict(self) -> dict[str, Any]:
@@ -134,9 +130,7 @@ def load_global_config(path: str | Path) -> GlobalFitConfig:
                 configuration=_resolved_path(item.get("configuration"), source.parent, "configuration"),
                 spectrum_index=item.get("spectrum_index", 0),
                 energy_column=None if item.get("energy_column") is None else str(item["energy_column"]),
-                intensity_column=(
-                    None if item.get("intensity_column") is None else str(item["intensity_column"])
-                ),
+                intensity_column=(None if item.get("intensity_column") is None else str(item["intensity_column"])),
             )
         )
     shared = data.get("shared_parameters")

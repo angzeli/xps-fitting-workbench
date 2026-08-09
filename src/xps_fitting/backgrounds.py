@@ -252,12 +252,6 @@ def _evaluate_tougaard(
     )
 
 
-register_background_model(
-    BackgroundModel("linear", "1", _evaluate_linear, _validate_linear)
-)
-register_background_model(
-    BackgroundModel("shirley", "1", _evaluate_shirley, _validate_shirley, iterative=True)
-)
-register_background_model(
-    BackgroundModel("tougaard", "1", _evaluate_tougaard, _validate_tougaard)
-)
+register_background_model(BackgroundModel("linear", "1", _evaluate_linear, _validate_linear))
+register_background_model(BackgroundModel("shirley", "1", _evaluate_shirley, _validate_shirley, iterative=True))
+register_background_model(BackgroundModel("tougaard", "1", _evaluate_tougaard, _validate_tougaard))

@@ -124,9 +124,8 @@ def fit_region_candidates(
     if canonical not in sources:
         raise FileNotFoundError(f"raw {canonical} VGD file is unavailable for {sample}")
     requested = tuple(Path(value) for value in configuration_paths)
-    selected = (
-        tuple(path if path.is_absolute() else repository / path for path in requested)
-        or discover_fit_configs(repository, sample, canonical)
+    selected = tuple(path if path.is_absolute() else repository / path for path in requested) or discover_fit_configs(
+        repository, sample, canonical
     )
     if not selected:
         raise FileNotFoundError(f"no candidate fit configurations found for {sample} {canonical}")

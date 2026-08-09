@@ -204,9 +204,7 @@ def fit_spectrum(spectrum: Spectrum, config: FitConfig, *, backend: str = "lmfit
     uncertainties: dict[str, float | None] = {name: None for name in fitted}
     correlations: dict[str, dict[str, float]] = {}
     warnings: list[str] = []
-    advanced_peaks = [
-        peak for peak in config.peaks if peak.line_shape in {"asymmetric_gaussian", "doniach_sunjic"}
-    ]
+    advanced_peaks = [peak for peak in config.peaks if peak.line_shape in {"asymmetric_gaussian", "doniach_sunjic"}]
     for peak in advanced_peaks:
         if not (peak.asymmetry_justification or "").strip():
             warnings.append(f"{peak.label} uses an asymmetric model without a recorded justification.")

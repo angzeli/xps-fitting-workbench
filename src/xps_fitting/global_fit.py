@@ -186,9 +186,7 @@ def fit_spectra_jointly(
             _, _, residual = local_projection(spectrum_id, expanded[spectrum_id])
             residual_blocks.append(residual)
             if config.width_penalty > 0 and len(config.peaks) > 1:
-                widths = np.array(
-                    [expanded[spectrum_id][f"{peak.label}.fwhm"] for peak in config.peaks]
-                )
+                widths = np.array([expanded[spectrum_id][f"{peak.label}.fwhm"] for peak in config.peaks])
                 residual_blocks.append(np.sqrt(config.width_penalty) * np.diff(widths))
         joined = np.concatenate(residual_blocks)
         history.append({"evaluation": len(history) + 1, "rss": float(joined @ joined)})
@@ -221,9 +219,7 @@ def fit_spectra_jointly(
         components, background, residual = local_projection(spectrum_id, fitted)
         total = spectrum.intensity - residual
         physical_residuals.append(residual)
-        local_output[spectrum_id] = {
-            name: float(fitted[name]) for name in resolved_local_names[spectrum_id]
-        }
+        local_output[spectrum_id] = {name: float(fitted[name]) for name in resolved_local_names[spectrum_id]}
         uncertainties: dict[str, float | None] = {name: None for name in fitted}
         for name in free_names[spectrum_id]:
             vector_name = f"shared:{name}" if name in shared_parameters else f"local:{spectrum_id}:{name}"
@@ -281,15 +277,11 @@ def fit_spectra_jointly(
     configuration_record = global_configuration or {
         "spectra": {spectrum_id: configurations[spectrum_id].to_dict() for spectrum_id in spectrum_ids},
         "shared_parameters": list(shared_parameters),
-        "local_parameters": {
-            spectrum_id: list(resolved_local_names[spectrum_id]) for spectrum_id in spectrum_ids
-        },
+        "local_parameters": {spectrum_id: list(resolved_local_names[spectrum_id]) for spectrum_id in spectrum_ids},
     }
     return GlobalFitResult(
         spectrum_hashes={spectrum_id: spectrum_sha256(spectra[spectrum_id]) for spectrum_id in spectrum_ids},
-        shared_parameters={
-            name: float(raw_result.x[index]) for index, name in enumerate(shared_parameters)
-        },
+        shared_parameters={name: float(raw_result.x[index]) for index, name in enumerate(shared_parameters)},
         local_parameters=local_output,
         covariance=covariance,
         covariance_parameter_order=tuple(vector_names),

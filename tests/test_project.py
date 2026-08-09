@@ -22,8 +22,7 @@ def test_init_creates_a_standalone_project_without_checkout_markers(tmp_path, ca
     assert Path(output["configuration"]) == destination / "project.yaml"
     assert (destination / "project.yaml").is_file()
     assert all(
-        (destination / relative).is_dir()
-        for relative in ("data/raw", "configs", "artifacts", "reports", "plots")
+        (destination / relative).is_dir() for relative in ("data/raw", "configs", "artifacts", "reports", "plots")
     )
     assert not (destination / ".git").exists()
     assert not (destination / "pyproject.toml").exists()

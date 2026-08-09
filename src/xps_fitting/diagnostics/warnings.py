@@ -75,9 +75,7 @@ def diagnose_scientific_safeguards(
     peaks = list(result.configuration.get("peaks", []))
     advanced = [peak for peak in peaks if peak.get("line_shape") in ASYMMETRIC_LINE_SHAPES]
     unjustified = [
-        str(peak.get("label", ""))
-        for peak in advanced
-        if not str(peak.get("asymmetry_justification") or "").strip()
+        str(peak.get("label", "")) for peak in advanced if not str(peak.get("asymmetry_justification") or "").strip()
     ]
     fitted_names = set(result.fitted_parameters)
     free_parameter_names: list[str] = []
@@ -112,9 +110,7 @@ def diagnose_scientific_safeguards(
         if peak.get("line_shape") in ASYMMETRIC_LINE_SHAPES and "asymmetry" not in fixed:
             free_parameter_names.append(f"{label}.asymmetry")
     points_per_parameter = len(result.energy) / max(len(free_parameter_names), 1)
-    excessive_flexibility = bool(
-        advanced and points_per_parameter < POINTS_PER_FLEXIBLE_PARAMETER_WARNING
-    )
+    excessive_flexibility = bool(advanced and points_per_parameter < POINTS_PER_FLEXIBLE_PARAMETER_WARNING)
 
     metrics: dict[str, Any] = {
         "advanced_asymmetric_peak_count": len(advanced),
